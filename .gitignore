@@ -1,0 +1,20 @@
+# Runtime data and local configuration
+data/
+config.yaml
+.env
+
+# Frontend build and dependencies
+web/dist/
+web/node_modules/
+node_modules/
+
+# Tooling output
+coverage/
+.cache/
+*.log
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

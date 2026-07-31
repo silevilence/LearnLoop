@@ -1,0 +1,15 @@
+services:
+  learnloop:
+    build:
+      context: .
+    image: learnloop:local
+    ports:
+      - "8080:8080"
+    environment:
+      LEARNLOOP_LOG_LEVEL: info
+    volumes:
+      - learnloop-data:/data
+    restart: unless-stopped
+
+volumes:
+  learnloop-data:

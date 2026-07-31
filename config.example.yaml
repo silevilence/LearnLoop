@@ -1,0 +1,15 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+  trusted_proxies: []
+  cors_origins:
+    - http://localhost:5173
+database:
+  driver: sqlite
+  dsn: ./data/learnloop.db
+storage:
+  upload_dir: ./data/uploads
+web:
+  dist_dir: ./web/dist
+log:
+  level: info

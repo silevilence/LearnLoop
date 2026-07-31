@@ -1,0 +1,133 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+const defaultConfigFile = "config.yaml"
+
+type Config struct {
+	Server   ServerConfig   `yaml:"server"`
+	Database DatabaseConfig `yaml:"database"`
+	Storage  StorageConfig  `yaml:"storage"`
+	Web      WebConfig      `yaml:"web"`
+	Log      LogConfig      `yaml:"log"`
+}
+
+type ServerConfig struct {
+	Host           string   `yaml:"host"`
+	Port           int      `yaml:"port"`
+	TrustedProxies []string `yaml:"trusted_proxies"`
+	CORSOrigins    []string `yaml:"cors_origins"`
+}
+
+type DatabaseConfig struct {
+	Driver string `yaml:"driver"`
+	DSN    string `yaml:"dsn"`
+}
+
+type StorageConfig struct {
+	UploadDir string `yaml:"upload_dir"`
+}
+
+type WebConfig struct {
+	DistDir string `yaml:"dist_dir"`
+}
+
+type LogConfig struct {
+	Level string `yaml:"level"`
+}
+
+func Default() Config {
+	return Config{
+		Server:   ServerConfig{Host: "0.0.0.0", Port: 8080, CORSOrigins: []string{"http://localhost:5173"}},
+		Database: DatabaseConfig{Driver: "sqlite", DSN: "./data/learnloop.db"},
+		Storage:  StorageConfig{UploadDir: "./data/uploads"},
+		Web:      WebConfig{DistDir: "./web/dist"},
+		Log:      LogConfig{Level: "info"},
+	}
+}
+
+func Load() (Config, error) {
+	cfg := Default()
+	configFile := os.Getenv("LEARNLOOP_CONFIG_FILE")
+	if configFile == "" {
+		configFile = defaultConfigFile
+	}
+	if err := loadFile(configFile, &cfg); err != nil {
+		return Config{}, err
+	}
+	overrideFromEnv(&cfg)
+	if err := validate(cfg); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+func loadFile(name string, cfg *Config) error {
+	contents, err := os.ReadFile(name)
+	if os.IsNotExist(err) && name == defaultConfigFile {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read config file %q: %w", name, err)
+	}
+	if err := yaml.Unmarshal(contents, cfg); err != nil {
+		return fmt.Errorf("parse config file %q: %w", name, err)
+	}
+	return nil
+}
+
+func overrideFromEnv(cfg *Config) {
+	setString("LEARNLOOP_SERVER_HOST", &cfg.Server.Host)
+	setInt("LEARNLOOP_SERVER_PORT", &cfg.Server.Port)
+	setString("LEARNLOOP_DATABASE_DRIVER", &cfg.Database.Driver)
+	setString("LEARNLOOP_DATABASE_DSN", &cfg.Database.DSN)
+	setString("LEARNLOOP_STORAGE_UPLOAD_DIR", &cfg.Storage.UploadDir)
+	setString("LEARNLOOP_WEB_DIST_DIR", &cfg.Web.DistDir)
+	setString("LEARNLOOP_LOG_LEVEL", &cfg.Log.Level)
+	setCSV("LEARNLOOP_SERVER_CORS_ORIGINS", &cfg.Server.CORSOrigins)
+	setCSV("LEARNLOOP_SERVER_TRUSTED_PROXIES", &cfg.Server.TrustedProxies)
+}
+
+func setString(name string, target *string) {
+	if value, ok := os.LookupEnv(name); ok {
+		*target = value
+	}
+}
+
+func setInt(name string, target *int) {
+	if value, ok := os.LookupEnv(name); ok {
+		if parsed, err := strconv.Atoi(value); err == nil {
+			*target = parsed
+		}
+	}
+}
+
+func setCSV(name string, target *[]string) {
+	if value, ok := os.LookupEnv(name); ok {
+		if value == "" {
+			*target = nil
+			return
+		}
+		*target = strings.Split(value, ",")
+	}
+}
+
+func validate(cfg Config) error {
+	if cfg.Server.Port < 1 || cfg.Server.Port > 65535 {
+		return fmt.Errorf("server port must be between 1 and 65535")
+	}
+	if cfg.Database.Driver == "" || cfg.Database.DSN == "" {
+		return fmt.Errorf("database driver and dsn are required")
+	}
+	if cfg.Storage.UploadDir == "" || cfg.Web.DistDir == "" {
+		return fmt.Errorf("storage upload_dir and web dist_dir are required")
+	}
+	return nil
+}

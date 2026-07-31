@@ -1,0 +1,12 @@
+{
+  "name": "learnloop-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,green \"go run ./cmd/server\" \"npm --prefix web run dev\"",
+    "test": "go test ./... && npm --prefix web test -- --run",
+    "build": "npm --prefix web run build && go build ./cmd/server"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1"
+  }
+}

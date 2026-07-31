@@ -1,0 +1,49 @@
+:root {
+  color: #e7eee8;
+  background: #10251f;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem;
+  background:
+    radial-gradient(circle at top right, #1e5549, transparent 45%), #10251f;
+}
+
+.welcome-card {
+  width: min(100%, 42rem);
+  padding: clamp(2rem, 7vw, 5rem);
+  border: 1px solid #488071;
+  border-radius: 1.5rem;
+  background: rgba(13, 42, 34, 0.8);
+  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.25);
+}
+
+.eyebrow {
+  color: #9fe1c5;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(2.1rem, 7vw, 4.4rem);
+  line-height: 1.05;
+}
+.welcome-card p:last-child {
+  color: #bcd0c5;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
