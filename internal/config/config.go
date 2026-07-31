@@ -62,7 +62,9 @@ func Load() (Config, error) {
 	if err := loadFile(configFile, &cfg); err != nil {
 		return Config{}, err
 	}
-	overrideFromEnv(&cfg)
+	if err := overrideFromEnv(&cfg); err != nil {
+		return Config{}, err
+	}
 	if err := validate(cfg); err != nil {
 		return Config{}, err
 	}
@@ -83,9 +85,11 @@ func loadFile(name string, cfg *Config) error {
 	return nil
 }
 
-func overrideFromEnv(cfg *Config) {
+func overrideFromEnv(cfg *Config) error {
 	setString("LEARNLOOP_SERVER_HOST", &cfg.Server.Host)
-	setInt("LEARNLOOP_SERVER_PORT", &cfg.Server.Port)
+	if err := setInt("LEARNLOOP_SERVER_PORT", &cfg.Server.Port); err != nil {
+		return err
+	}
 	setString("LEARNLOOP_DATABASE_DRIVER", &cfg.Database.Driver)
 	setString("LEARNLOOP_DATABASE_DSN", &cfg.Database.DSN)
 	setString("LEARNLOOP_STORAGE_UPLOAD_DIR", &cfg.Storage.UploadDir)
@@ -93,6 +97,7 @@ func overrideFromEnv(cfg *Config) {
 	setString("LEARNLOOP_LOG_LEVEL", &cfg.Log.Level)
 	setCSV("LEARNLOOP_SERVER_CORS_ORIGINS", &cfg.Server.CORSOrigins)
 	setCSV("LEARNLOOP_SERVER_TRUSTED_PROXIES", &cfg.Server.TrustedProxies)
+	return nil
 }
 
 func setString(name string, target *string) {
@@ -101,12 +106,15 @@ func setString(name string, target *string) {
 	}
 }
 
-func setInt(name string, target *int) {
+func setInt(name string, target *int) error {
 	if value, ok := os.LookupEnv(name); ok {
-		if parsed, err := strconv.Atoi(value); err == nil {
-			*target = parsed
+		parsed, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", name, err)
 		}
+		*target = parsed
 	}
+	return nil
 }
 
 func setCSV(name string, target *[]string) {

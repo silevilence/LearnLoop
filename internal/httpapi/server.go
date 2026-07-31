@@ -1,13 +1,12 @@
 package httpapi
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"learnloop/internal/config"
 
@@ -15,11 +14,11 @@ import (
 	"gorm.io/gorm"
 )
 
-var ErrServerClosed = http.ErrServerClosed
-
-func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) *http.Server {
-	gin.SetMode(gin.ReleaseMode)
+func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) (*http.Server, error) {
 	router := gin.New()
+	if err := router.SetTrustedProxies(cfg.Server.TrustedProxies); err != nil {
+		return nil, fmt.Errorf("set trusted proxies: %w", err)
+	}
 	router.Use(gin.Recovery(), requestID(), requestLogger(logger), cors(cfg.Server.CORSOrigins))
 
 	api := router.Group("/api/v1")
@@ -33,7 +32,7 @@ func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) *http.Server
 	})
 
 	serveFrontend(router, cfg.Web.DistDir)
-	return &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port), Handler: router}
+	return &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port), Handler: router}, nil
 }
 
 func serveFrontend(router *gin.Engine, distDir string) {
@@ -43,17 +42,10 @@ func serveFrontend(router *gin.Engine, distDir string) {
 	}
 	router.StaticFS("/assets", http.Dir(filepath.Join(distDir, "assets")))
 	router.NoRoute(func(c *gin.Context) {
-		if c.Request.Method == http.MethodGet && c.Request.URL.Path != "/api" {
+		if c.Request.Method == http.MethodGet && !strings.HasPrefix(c.Request.URL.Path, "/api") {
 			c.File(index)
 			return
 		}
 		c.JSON(http.StatusNotFound, response{Code: 404, Message: "not found", Data: nil})
 	})
-}
-
-func Shutdown(server *http.Server, ctx context.Context) error {
-	if err := server.Shutdown(ctx); err != nil && !errors.Is(err, ErrServerClosed) {
-		return fmt.Errorf("shutdown HTTP server: %w", err)
-	}
-	return nil
 }

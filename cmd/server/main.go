@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,9 +14,13 @@ import (
 	"learnloop/internal/database"
 	"learnloop/internal/httpapi"
 	"learnloop/internal/logging"
+
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
+	gin.SetMode(gin.ReleaseMode)
+
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("load configuration", "error", err)
@@ -33,10 +38,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	server := httpapi.NewServer(cfg, db, logger)
+	server, err := httpapi.NewServer(cfg, db, logger)
+	if err != nil {
+		logger.Error("configure HTTP server", "error", err)
+		os.Exit(1)
+	}
 	go func() {
 		logger.Info("server started", "address", server.Addr)
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, httpapi.ErrServerClosed) {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server stopped unexpectedly", "error", err)
 			os.Exit(1)
 		}
