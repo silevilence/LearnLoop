@@ -30,6 +30,9 @@ func TestOpenAndMigrate(t *testing.T) {
 	if !db.Migrator().HasTable(&model.AppSetting{}) {
 		t.Fatal("app settings table was not created")
 	}
+	if !db.Migrator().HasTable(&model.StudyTask{}) || !db.Migrator().HasTable(&model.StudyNote{}) {
+		t.Fatal("learning tables were not created")
+	}
 }
 
 func TestOpenRejectsUnsupportedDriver(t *testing.T) {

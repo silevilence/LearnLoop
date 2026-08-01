@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"learnloop/internal/config"
+	"learnloop/internal/repository"
+	"learnloop/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,6 +32,7 @@ func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) (*http.Serve
 		}
 		success(c, gin.H{"status": "healthy"})
 	})
+	registerLearningRoutes(api, service.NewLearningService(repository.NewLearningRepository(db)))
 
 	serveFrontend(router, cfg.Web.DistDir)
 	return &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port), Handler: router}, nil

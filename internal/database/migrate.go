@@ -9,7 +9,14 @@ import (
 )
 
 func Migrate(db *gorm.DB) error {
-	if err := db.AutoMigrate(&model.AppSetting{}); err != nil {
+	if err := db.AutoMigrate(
+		&model.AppSetting{},
+		&model.StudyTask{},
+		&model.Material{},
+		&model.MaterialLink{},
+		&model.StudyNote{},
+		&model.CheckIn{},
+	); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
 	}
 	return nil
