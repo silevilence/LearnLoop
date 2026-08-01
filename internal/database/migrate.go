@@ -16,6 +16,11 @@ func Migrate(db *gorm.DB) error {
 		&model.MaterialLink{},
 		&model.StudyNote{},
 		&model.CheckIn{},
+		&model.Practice{},
+		&model.PracticeAssociation{},
+		&model.PracticeFrequencyChange{},
+		&model.PracticeInstance{},
+		&model.PracticeFile{},
 	); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
 	}

@@ -68,6 +68,20 @@ func (r *GormLearningRepository) SaveTask(ctx context.Context, task model.StudyT
 
 func (r *GormLearningRepository) DeleteTask(ctx context.Context, id string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var practices []model.Practice
+		if err := tx.Where("task_id = ?", id).Find(&practices).Error; err != nil {
+			return fmt.Errorf("find task practices: %w", err)
+		}
+		for _, practice := range practices {
+			for _, target := range []any{&model.PracticeAssociation{}, &model.PracticeFrequencyChange{}, &model.PracticeInstance{}, &model.PracticeFile{}} {
+				if err := tx.Where("practice_id = ?", practice.ID).Delete(target).Error; err != nil {
+					return fmt.Errorf("delete task practice relation: %w", err)
+				}
+			}
+		}
+		if err := tx.Where("task_id = ?", id).Delete(&model.Practice{}).Error; err != nil {
+			return fmt.Errorf("delete task practices: %w", err)
+		}
 		var materials []model.Material
 		if err := tx.Where("task_id = ?", id).Find(&materials).Error; err != nil {
 			return fmt.Errorf("find task materials: %w", err)
@@ -168,6 +182,9 @@ func deleteMaterialRelations(tx *gorm.DB, materialID string) error {
 	if err := tx.Where("material_id = ?", materialID).Delete(&model.StudyNote{}).Error; err != nil {
 		return fmt.Errorf("delete material notes: %w", err)
 	}
+	if err := tx.Where("resource_type = ? AND resource_id = ?", "material", materialID).Delete(&model.PracticeAssociation{}).Error; err != nil {
+		return fmt.Errorf("delete material practice associations: %w", err)
+	}
 	return nil
 }
 
@@ -202,12 +219,19 @@ func (r *GormLearningRepository) SaveNote(ctx context.Context, note model.StudyN
 }
 
 func (r *GormLearningRepository) DeleteNote(ctx context.Context, id string) error {
-	if result := r.db.WithContext(ctx).Delete(&model.StudyNote{}, "id = ?", id); result.Error != nil {
-		return fmt.Errorf("delete note: %w", result.Error)
-	} else if result.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return nil
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("resource_type = ? AND resource_id = ?", "note", id).Delete(&model.PracticeAssociation{}).Error; err != nil {
+			return fmt.Errorf("delete note practice associations: %w", err)
+		}
+		result := tx.Delete(&model.StudyNote{}, "id = ?", id)
+		if result.Error != nil {
+			return fmt.Errorf("delete note: %w", result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
 }
 
 func (r *GormLearningRepository) CreateCheckInIfAbsent(ctx context.Context, checkIn model.CheckIn) (bool, error) {

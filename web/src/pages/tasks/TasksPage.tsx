@@ -26,6 +26,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/useToast'
+import { TaskPractices } from '../../components/practice/TaskPractices'
 
 const MarkdownEditor = lazy(async () => {
   const module = await import('../../components/MarkdownEditor')
@@ -408,6 +409,7 @@ export function TasksPage() {
                     </Button>
                   </div>
                 </header>
+                <TaskPractices taskId={selectedTask.id} />
                 <div className="p-section-heading">
                   <div>
                     <p className="p-eyebrow">这个任务的学习资料</p>

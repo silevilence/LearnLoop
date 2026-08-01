@@ -7,6 +7,7 @@ import './styles/components.css'
 import './styles/pages/dashboard.css'
 import './styles/pages/settings.css'
 import './styles/pages/tasks.css'
+import './styles/pages/practice.css'
 
 const root = document.getElementById('root')
 

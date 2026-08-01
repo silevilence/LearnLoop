@@ -15,6 +15,9 @@ cover.out
 .cache/
 .codegraph/
 *.log
+*.prof
+/service
+/server.exe
 
 # IDE and OS files
 .idea/

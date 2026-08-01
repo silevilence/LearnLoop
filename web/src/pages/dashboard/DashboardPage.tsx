@@ -1,18 +1,28 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { learningApi, StudyTask } from '../../api/learning'
+import { practiceApi, PracticeTodo } from '../../api/practice'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
+import { Button } from '../../components/ui/Button'
+import { useToast } from '../../components/ui/useToast'
 
 export function DashboardPage() {
   const [tasks, setTasks] = useState<StudyTask[]>([])
+  const [todos, setTodos] = useState<PracticeTodo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
+  const { pushToast } = useToast()
   async function load() {
     try {
       setLoading(true)
       setError(undefined)
-      setTasks(await learningApi.listTasks())
+      const [taskItems, practiceTodos] = await Promise.all([
+        learningApi.listTasks(),
+        practiceApi.listTodos(),
+      ])
+      setTasks(taskItems)
+      setTodos(practiceTodos)
     } catch (caught) {
       setError(messageOf(caught))
     } finally {
@@ -24,6 +34,7 @@ export function DashboardPage() {
   }, [])
   const activeTasks = tasks.filter((task) => task.status === 'in_progress')
   const checkedIn = tasks.filter((task) => task.checkedInToday).length
+  async function ignore(todo: PracticeTodo) { try { await practiceApi.ignore(todo.instance.id); setTodos((items) => items.filter((item) => item.instance.id !== todo.instance.id)); pushToast('已忽略这次练习。', 'success') } catch (caught) { pushToast(messageOf(caught), 'error') } }
   return (
     <div className="p-dashboard">
       <header className="p-dashboard__heading">
@@ -58,6 +69,28 @@ export function DashboardPage() {
                 管理任务
               </Link>
             </div>
+            {todos.length > 0 && (
+              <div className="p-dashboard__task-list p-dashboard__todos">
+                {todos.map((todo) => (
+                  <article className="p-dashboard__todo" key={todo.instance.id}>
+                  <Link className="p-dashboard__task" to={`/practice/${todo.practice.id}/run`}>
+                    <span className={todo.overdue ? 'is-overdue' : ''}>
+                      {todo.overdue ? '!' : '⏱'}
+                    </span>
+                    <div>
+                      <strong>{todo.practice.title}</strong>
+                      <small>
+                        {todo.overdue
+                          ? `逾期于 ${todo.instance.scheduledDate}，现在补做也可以。`
+                          : '今天安排的练习，开始后会自动计时。'}
+                      </small>
+                    </div>
+                  </Link>
+                  <Button onClick={() => void ignore(todo)} variant="ghost">忽略</Button>
+                  </article>
+                ))}
+              </div>
+            )}
             {activeTasks.length ? (
               <div className="p-dashboard__task-list">
                 {activeTasks.map((task) => (

@@ -41,6 +41,10 @@
   display: grid;
   border-top: 1px solid var(--color-line);
 }
+.p-dashboard__todo { display: flex; align-items: center; gap: var(--space-2); }
+.p-dashboard__todo .p-dashboard__task { flex: 1; }
+.p-dashboard__todos { margin-bottom: var(--space-4); }
+.p-dashboard__task .is-overdue { color: var(--color-danger); }
 .p-dashboard__task {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);

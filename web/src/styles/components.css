@@ -83,6 +83,8 @@
   background: var(--color-surface-2);
   box-shadow: var(--shadow-lg);
 }
+.c-modal--pdf { width: min(100%, 1080px); }
+.c-pdf-viewer { display: block; width: 100%; height: min(72vh, 760px); border: 1px solid var(--color-line); background: var(--color-surface); }
 .c-modal__header {
   display: flex;
   align-items: start;
@@ -110,6 +112,131 @@
   gap: var(--space-2);
   margin-top: var(--space-5);
 }
+.c-field-error {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+.c-frequency-picker {
+  display: grid;
+  gap: var(--space-4);
+}
+.c-frequency-picker__choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.c-frequency-picker__choice {
+  min-height: 92px;
+  border: 1px solid var(--color-line);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+.c-frequency-picker__choice.is-selected {
+  border: 2px solid var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+.c-frequency-picker__choice strong,
+.c-frequency-picker__choice span {
+  display: block;
+}
+.c-frequency-picker__choice strong {
+  margin-bottom: var(--space-1);
+  font-family: var(--font-display);
+}
+.c-frequency-picker__choice span {
+  color: var(--color-ink-3);
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+}
+.c-frequency-picker__details {
+  margin: 0;
+  border: 1px solid var(--color-line);
+  padding: var(--space-3);
+}
+.c-frequency-picker__details legend {
+  padding: 0 var(--space-1);
+  color: var(--color-ink-2);
+  font-size: var(--font-size-sm);
+}
+.c-frequency-picker__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.c-frequency-picker__grid label {
+  margin: 0;
+}
+.c-frequency-picker__grid input {
+  position: absolute;
+  opacity: 0;
+}
+.c-frequency-picker__grid span {
+  display: block;
+  min-width: 37px;
+  border: 1px solid var(--color-line);
+  padding: 7px var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  text-align: center;
+}
+.c-frequency-picker__grid input:checked + span {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+.c-frequency-picker__intervals {
+  margin: 0 !important;
+}
+.c-cron-builder {
+  display: grid;
+  gap: var(--space-3);
+  border: 1px solid var(--color-line);
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+}
+.c-cron-builder__fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.c-cron-builder__fields label {
+  margin: 0 !important;
+}
+.c-cron-builder__hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 5px;
+}
+.c-cron-builder__hints button {
+  border: 1px solid var(--color-line);
+  padding: 2px 4px;
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  font-size: var(--font-size-xs);
+}
+.c-cron-builder__preview {
+  display: grid;
+  gap: var(--space-1);
+  border-top: 1px dashed var(--color-line);
+  padding-top: var(--space-3);
+  color: var(--color-ink-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.65;
+}
+.c-cron-builder__preview strong { color: var(--color-ink); }
+.c-cron-builder__preview code { width: max-content; background: var(--color-surface-3); padding: 2px 4px; }
+.c-cron-builder__restore { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
+.c-cron-builder__restore label { margin: 0 !important; }
+.c-history-table-wrap { overflow-x: auto; }
+.c-history-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.c-history-table th, .c-history-table td { border-bottom: 1px solid var(--color-line); padding: var(--space-2); text-align: left; white-space: nowrap; }
+.c-history-table th { color: var(--color-ink-2); font-size: var(--font-size-xs); font-weight: 500; }
+.c-history-table .is-passed { color: var(--color-success); }
+.c-history-table .is-failed { color: var(--color-danger); }
 .c-modal label,
 .p-settings label {
   display: grid;
@@ -307,4 +434,9 @@ textarea {
     right: var(--space-3);
     bottom: var(--space-3);
   }
+  .c-frequency-picker__choices,
+  .c-cron-builder__fields {
+    grid-template-columns: 1fr;
+  }
+  .c-frequency-picker__choice { min-height: 0; }
 }

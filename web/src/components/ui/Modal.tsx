@@ -2,11 +2,12 @@ import { ReactNode, useEffect, useId, useRef } from 'react'
 
 interface ModalProps {
   children: ReactNode
+  className?: string
   onClose: () => void
   title: string
 }
 
-export function Modal({ children, onClose, title }: ModalProps) {
+export function Modal({ children, className = '', onClose, title }: ModalProps) {
   const dialogRef = useRef<HTMLElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
@@ -56,7 +57,7 @@ export function Modal({ children, onClose, title }: ModalProps) {
       <section
         aria-labelledby={titleId}
         aria-modal="true"
-        className="c-modal"
+        className={`c-modal ${className}`.trim()}
         ref={dialogRef}
         role="dialog"
       >

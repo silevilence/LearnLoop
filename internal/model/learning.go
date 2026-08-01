@@ -10,8 +10,9 @@ const (
 	MaterialTypeVideo   = "video"
 	MaterialTypeArticle = "article"
 
-	CheckInSourceManual = "manual"
-	CheckInSourceNote   = "note"
+	CheckInSourceManual   = "manual"
+	CheckInSourceNote     = "note"
+	CheckInSourcePractice = "practice"
 )
 
 // StudyTask is a self-contained learning goal. Its related materials and

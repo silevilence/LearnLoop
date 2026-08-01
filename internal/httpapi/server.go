@@ -32,7 +32,9 @@ func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) (*http.Serve
 		}
 		success(c, gin.H{"status": "healthy"})
 	})
-	registerLearningRoutes(api, service.NewLearningService(repository.NewLearningRepository(db)))
+	learningRepository := repository.NewLearningRepository(db)
+	registerLearningRoutes(api, service.NewLearningService(learningRepository))
+	registerPracticeRoutes(api, service.NewPracticeService(learningRepository, cfg.Storage.UploadDir))
 
 	serveFrontend(router, cfg.Web.DistDir)
 	return &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port), Handler: router}, nil
