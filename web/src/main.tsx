@@ -1,7 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import './styles.css'
+import './styles/tokens.css'
+import './styles/base.css'
+import './styles/components.css'
+import './styles/pages/dashboard.css'
+import './styles/pages/settings.css'
+import './styles/pages/tasks.css'
 
 const root = document.getElementById('root')
 

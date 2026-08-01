@@ -73,16 +73,24 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export const learningApi = {
   listTasks: () => request<StudyTask[]>('/tasks'),
   createTask: (input: TaskInput) =>
-    request<StudyTask>('/tasks', { method: 'POST', body: JSON.stringify(input) }),
+    request<StudyTask>('/tasks', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   updateTask: (id: string, input: TaskInput) =>
-    request<StudyTask>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-  deleteTask: (id: string) => request<{ deleted: boolean }>(`/tasks/${id}`, { method: 'DELETE' }),
+    request<StudyTask>(`/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  deleteTask: (id: string) =>
+    request<{ deleted: boolean }>(`/tasks/${id}`, { method: 'DELETE' }),
   checkIn: (taskIds: string[]) =>
     request<{ checkedIn: boolean }>('/tasks/check-ins', {
       method: 'POST',
       body: JSON.stringify({ taskIds }),
     }),
-  listMaterials: (taskId: string) => request<Material[]>(`/tasks/${taskId}/materials`),
+  listMaterials: (taskId: string) =>
+    request<Material[]>(`/tasks/${taskId}/materials`),
   createMaterial: (taskId: string, input: MaterialInput) =>
     request<Material>(`/tasks/${taskId}/materials`, {
       method: 'POST',
@@ -95,13 +103,18 @@ export const learningApi = {
     }),
   deleteMaterial: (id: string) =>
     request<{ deleted: boolean }>(`/materials/${id}`, { method: 'DELETE' }),
-  listNotes: (materialId: string) => request<StudyNote[]>(`/materials/${materialId}/notes`),
+  listNotes: (materialId: string) =>
+    request<StudyNote[]>(`/materials/${materialId}/notes`),
   createNote: (materialId: string, input: NoteInput) =>
     request<StudyNote>(`/materials/${materialId}/notes`, {
       method: 'POST',
       body: JSON.stringify(input),
     }),
   updateNote: (id: string, input: NoteInput) =>
-    request<StudyNote>(`/notes/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-  deleteNote: (id: string) => request<{ deleted: boolean }>(`/notes/${id}`, { method: 'DELETE' }),
+    request<StudyNote>(`/notes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  deleteNote: (id: string) =>
+    request<{ deleted: boolean }>(`/notes/${id}`, { method: 'DELETE' }),
 }

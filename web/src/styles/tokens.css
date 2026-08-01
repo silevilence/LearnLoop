@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;600;700&display=swap');
+
+:root {
+  --color-bg: #e9e4d8;
+  --color-bg-grid: rgba(55, 52, 42, 0.042);
+  --color-surface: #fffdf4;
+  --color-surface-2: #f8f5ea;
+  --color-surface-3: #e8e5d8;
+  --color-ink: #22251f;
+  --color-ink-2: #62665c;
+  --color-ink-3: #73796c;
+  --color-line: #aaa99c;
+  --color-line-strong: #282b24;
+  --color-accent: #e65e40;
+  --color-primary: #252820;
+  --color-success: #647d5d;
+  --color-danger: #a43728;
+  --color-danger-bg: #fff0db;
+  --color-overlay: rgba(30, 33, 27, 0.43);
+  --color-shadow-sm: rgba(54, 57, 48, 0.11);
+  --color-shadow-md: rgba(39, 42, 34, 0.15);
+  --color-shadow-lg: rgba(29, 32, 26, 0.3);
+  --font-display: 'Noto Serif SC', 'Microsoft YaHei', serif;
+  --font-body: 'DM Mono', 'Microsoft YaHei', monospace;
+  --font-size-xs: 0.61rem;
+  --font-size-sm: 0.74rem;
+  --font-size-md: 0.95rem;
+  --font-size-lg: 1.5rem;
+  --font-size-display: clamp(2rem, 4.6vw, 4.4rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 18px;
+  --space-5: 24px;
+  --space-6: 30px;
+  --space-7: 40px;
+  --shadow-sm: 3px 3px 0 var(--color-shadow-sm);
+  --shadow-md: 7px 7px 0 var(--color-shadow-md);
+  --shadow-lg: 10px 10px 0 var(--color-shadow-lg);
+}

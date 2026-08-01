@@ -1,0 +1,35 @@
+.p-settings {
+  max-width: 900px;
+}
+.p-settings__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  gap: var(--space-7);
+  padding: var(--space-6);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.p-settings__card h2 {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
+.p-settings__card p:not(.p-eyebrow) {
+  color: var(--color-ink-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+}
+.p-settings__card form {
+  align-self: end;
+}
+.p-settings__card label {
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 780px) {
+  .p-settings__card {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+}
