@@ -2,6 +2,7 @@ import {
   ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -16,14 +17,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setToasts((current) => current.filter((toast) => toast.id !== id)),
     [],
   )
-  const pushToast = useCallback(
-    (message: string, kind: ToastKind = 'info') => {
-      const id = ++nextToastId.current
-      setToasts((current) => [...current, { id, kind, message }])
-      window.setTimeout(() => dismissToast(id), 3000)
-    },
-    [dismissToast],
-  )
+  const pushToast = useCallback((message: string, kind: ToastKind = 'info') => {
+    setToasts([{ id: ++nextToastId.current, kind, message }])
+  }, [])
+  useEffect(() => {
+    if (!toasts.length) return
+    const [toast] = toasts
+    const handle = window.setTimeout(
+      () => dismissToast(toast.id),
+      toast.kind === 'error' ? 6000 : 3000,
+    )
+    return () => window.clearTimeout(handle)
+  }, [toasts, dismissToast])
   const value = useMemo(
     () => ({ dismissToast, pushToast, toasts }),
     [dismissToast, pushToast, toasts],

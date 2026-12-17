@@ -35,11 +35,13 @@ function mockApi() {
   return vi.fn().mockImplementation(async (input: string) => {
     const data = input.endsWith('/tasks')
       ? [task]
-      : input.includes('/materials')
+      : input.endsWith('/practices/todos')
         ? []
-        : input.includes('/notes')
+        : input.includes('/materials')
           ? []
-          : { id: 'task-1' }
+          : input.includes('/notes')
+            ? []
+            : { id: 'task-1' }
     return { ok: true, json: async () => ({ code: 0, message: 'ok', data }) }
   })
 }
@@ -49,25 +51,28 @@ function mockWorkspaceApi(overrides: Partial<Record<string, unknown>> = {}) {
     .fn()
     .mockImplementation(async (input: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
-      const data = input.endsWith('/tasks')
-        ? method === 'GET'
-          ? [task]
-          : { ...task, id: 'task-2' }
-        : input.endsWith('/tasks/task-1/materials')
-          ? method === 'GET'
-            ? [material]
-            : material
-          : input.endsWith('/materials/material-1/notes')
+      const data =
+        input.endsWith('/practices') || input.endsWith('/practices/todos')
+          ? []
+          : input.endsWith('/tasks')
             ? method === 'GET'
-              ? [note]
-              : note
-            : input.includes('/check-ins')
-              ? { checkedIn: true }
-              : input.includes('/materials/material-1')
-                ? material
-                : input.includes('/notes/note-1')
-                  ? note
-                  : { deleted: true }
+              ? [task]
+              : { ...task, id: 'task-2' }
+            : input.endsWith('/tasks/task-1/materials')
+              ? method === 'GET'
+                ? [material]
+                : material
+              : input.endsWith('/materials/material-1/notes')
+                ? method === 'GET'
+                  ? [note]
+                  : note
+                : input.includes('/check-ins')
+                  ? { checkedIn: true }
+                  : input.includes('/materials/material-1')
+                    ? material
+                    : input.includes('/notes/note-1')
+                      ? note
+                      : { deleted: true }
       const result = overrides[`${method} ${input}`]
       if (result instanceof Error) throw result
       return {
@@ -94,7 +99,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', mockApi())
     render(<App />)
     expect(
-      await screen.findByRole('heading', { name: '学习，不该淹没在管理里。' }),
+      await screen.findByRole('heading', { name: '今日学习' }),
     ).toBeInTheDocument()
     expect(await screen.findByText('前端可见的任务')).toBeInTheDocument()
   })
@@ -167,7 +172,7 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('saves the settings preference and displays a toast', () => {
+  it('saves the settings preference and displays a toast', async () => {
     vi.stubGlobal('fetch', mockApi())
     render(<App />)
     fireEvent.click(screen.getByRole('link', { name: '设置' }))
@@ -176,7 +181,7 @@ describe('App', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '保存设置' }))
     expect(localStorage.getItem('learnloop.review-intervals')).toBe('1, 3, 7')
-    expect(screen.getByText('已保存默认复习间隔')).toBeInTheDocument()
+    expect(await screen.findByText('已保存默认复习间隔')).toBeInTheDocument()
   })
 
   it('checks in a task from the workspace', async () => {
@@ -184,7 +189,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
     await openWorkspace()
-    fireEvent.click(screen.getByRole('button', { name: '● 为 1 个任务打卡' }))
+    fireEvent.click(screen.getByRole('button', { name: '为当前任务打卡' }))
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/v1/tasks/check-ins',

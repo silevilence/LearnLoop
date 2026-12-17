@@ -7,10 +7,19 @@ interface ModalProps {
   title: string
 }
 
-export function Modal({ children, className = '', onClose, title }: ModalProps) {
+export function Modal({
+  children,
+  className = '',
+  onClose,
+  title,
+}: ModalProps) {
   const dialogRef = useRef<HTMLElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -20,12 +29,14 @@ export function Modal({ children, className = '', onClose, title }: ModalProps) 
         : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const firstFocusable = dialog?.querySelector<HTMLElement>(
-      'input, select, textarea, button, [href]',
+    const firstField = dialog?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]),textarea,select',
     )
-    firstFocusable?.focus()
+    ;(firstField ?? dialog?.querySelector<HTMLElement>('button'))?.focus()
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      const dialogs = document.querySelectorAll('[aria-modal="true"]')
+      if (dialogs[dialogs.length - 1] !== dialog) return
+      if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current()
       if (event.key !== 'Tab' || !dialog) return
       const elements = Array.from(
         dialog.querySelectorAll<HTMLElement>(
@@ -50,7 +61,7 @@ export function Modal({ children, className = '', onClose, title }: ModalProps) 
       document.body.style.overflow = previousOverflow
       previousFocusRef.current?.focus()
     }
-  }, [onClose])
+  }, [])
 
   return (
     <div className="c-modal-backdrop" role="presentation">

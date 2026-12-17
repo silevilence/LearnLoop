@@ -1,15 +1,16 @@
+import { Icon } from './Icon'
 import { ReactNode } from 'react'
 
 interface EmptyStateProps {
   action?: ReactNode
-  icon?: string
+  icon?: ReactNode
   message: string
   title: string
 }
 
 export function EmptyState({
   action,
-  icon = '✦',
+  icon = <Icon name="book" size={26} />,
   message,
   title,
 }: EmptyStateProps) {

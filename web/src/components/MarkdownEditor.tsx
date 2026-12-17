@@ -15,8 +15,10 @@ export function MarkdownEditor({ onChange, value }: MarkdownEditorProps) {
     <MDEditor
       value={value}
       onChange={(content) => onChange(content ?? '')}
-      preview="live"
-      height={480}
+      preview={
+        window.matchMedia?.('(max-width: 779px)').matches ? 'edit' : 'live'
+      }
+      height={Math.min(480, Math.max(280, window.innerHeight - 340))}
       minHeight={320}
       maxHeight={720}
       visibleDragbar

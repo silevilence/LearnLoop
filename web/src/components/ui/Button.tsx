@@ -17,8 +17,9 @@ export function Button({
   return (
     <button
       className={`c-button c-button--${variant} ${className}`.trim()}
-      disabled={loading || props.disabled}
       {...props}
+      disabled={loading || props.disabled}
+      aria-busy={loading}
     >
       {loading && <span aria-hidden="true" className="c-button__spinner" />}
       {children}

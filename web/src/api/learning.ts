@@ -1,3 +1,4 @@
+import { request } from './request'
 export type TaskStatus = 'in_progress' | 'completed'
 export type MaterialType = 'book' | 'video' | 'article'
 
@@ -35,12 +36,6 @@ export interface StudyNote {
   updatedAt: string
 }
 
-interface ApiEnvelope<T> {
-  code: number
-  message: string
-  data: T
-}
-
 export interface TaskInput {
   title: string
   description: string
@@ -56,18 +51,6 @@ export interface MaterialInput {
 export interface NoteInput {
   title: string
   content: string
-}
-
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-  })
-  const body = (await response.json()) as ApiEnvelope<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.message || '请求失败，请稍后重试')
-  }
-  return body.data
 }
 
 export const learningApi = {

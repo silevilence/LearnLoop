@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   learningApi,
   Material,
@@ -20,6 +20,7 @@ import {
   TaskInput,
   TaskStatus,
 } from '../../api/learning'
+import { Icon } from '../../components/ui/Icon'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -60,7 +61,18 @@ export function TasksPage() {
   )
   const [taskForm, setTaskForm] = useState<TaskInput>(EMPTY_TASK)
   const [editingTaskId, setEditingTaskId] = useState<string>()
-  const [showTaskDialog, setShowTaskDialog] = useState(false)
+  const [params] = useSearchParams()
+  const [showTaskDialog, setShowTaskDialog] = useState(() => params.has('new'))
+  const [busy, setBusy] = useState(false)
+  const [discard, setDiscard] = useState(false)
+  const [query, setQuery] = useState('')
+  const [linkError, setLinkError] = useState('')
+  const visibleTasks = tasks
+    .filter((t) => t.title.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort(
+      (a, b) =>
+        Number(a.status === 'completed') - Number(b.status === 'completed'),
+    )
   const [showMaterialDialog, setShowMaterialDialog] = useState(false)
   const [editingMaterial, setEditingMaterial] = useState<Material>()
   const [materialTitle, setMaterialTitle] = useState('')
@@ -83,20 +95,31 @@ export function TasksPage() {
   const selectedForCheckIn = useMemo(
     () =>
       selectedCheckIns.size
-        ? [...selectedCheckIns]
-        : selectedTask
+        ? tasks
+            .filter((t) => selectedCheckIns.has(t.id) && !t.checkedInToday)
+            .map((t) => t.id)
+        : selectedTask && !selectedTask.checkedInToday
           ? [selectedTask.id]
           : [],
-    [selectedCheckIns, selectedTask],
+    [selectedCheckIns, selectedTask, tasks],
   )
 
   const refreshTasks = useCallback(
     async (preferredTaskId?: string) => {
       try {
-        setLoading(true)
+        if (!taskId && !preferredTaskId) setLoading(true)
         setError(undefined)
         const loadedTasks = await learningApi.listTasks()
         setTasks(loadedTasks)
+        if (loadedTasks.length <= 4) setQuery('')
+        setSelectedCheckIns(
+          (previous) =>
+            new Set(
+              loadedTasks
+                .filter((t) => previous.has(t.id) && !t.checkedInToday)
+                .map((t) => t.id),
+            ),
+        )
         const nextId =
           preferredTaskId &&
           loadedTasks.some((task) => task.id === preferredTaskId)
@@ -119,6 +142,8 @@ export function TasksPage() {
     const requestId = ++workspaceRequest.current
     try {
       setWorkspaceLoading(true)
+      setMaterials([])
+      setNotes({})
       const loadedMaterials = await learningApi.listMaterials(id)
       if (requestId !== workspaceRequest.current) return
       setMaterials(loadedMaterials)
@@ -131,7 +156,7 @@ export function TasksPage() {
       if (requestId !== workspaceRequest.current) return
       setNotes(Object.fromEntries(notesByMaterial))
     } catch (caught) {
-      setError(messageOf(caught))
+      if (requestId === workspaceRequest.current) setError(messageOf(caught))
     } finally {
       if (requestId === workspaceRequest.current) setWorkspaceLoading(false)
     }
@@ -164,25 +189,32 @@ export function TasksPage() {
   async function saveTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     try {
+      setBusy(true)
       const task = editingTaskId
         ? await learningApi.updateTask(editingTaskId, taskForm)
         : await learningApi.createTask(taskForm)
       setShowTaskDialog(false)
+      setQuery('')
       await refreshTasks(task.id)
       pushToast(editingTaskId ? '已保存任务更改' : '已创建学习任务', 'success')
     } catch (caught) {
       pushToast(messageOf(caught), 'error')
+    } finally {
+      setBusy(false)
     }
   }
   async function checkIn() {
     if (!selectedForCheckIn.length) return
     try {
+      setBusy(true)
       await learningApi.checkIn(selectedForCheckIn)
       setSelectedCheckIns(new Set())
       await refreshTasks(selectedTask?.id)
       pushToast('已完成今日打卡', 'success')
     } catch (caught) {
       pushToast(messageOf(caught), 'error')
+    } finally {
+      setBusy(false)
     }
   }
   function openMaterialDialog(material?: Material) {
@@ -190,6 +222,7 @@ export function TasksPage() {
       pushToast('请先创建或选择一个学习任务。', 'error')
       return
     }
+    setLinkError('')
     setEditingMaterial(material)
     setMaterialTitle(material?.title ?? '')
     setMaterialType(material?.type ?? 'book')
@@ -203,12 +236,15 @@ export function TasksPage() {
   async function saveMaterial(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!selectedTask) return
+    const link = readLink()
+    if (link === false) return
     const input: MaterialInput = {
       title: materialTitle,
       type: materialType,
-      links: pendingLinks,
+      links: link ? [...pendingLinks, link] : pendingLinks,
     }
     try {
+      setBusy(true)
       if (editingMaterial)
         await learningApi.updateMaterial(editingMaterial.id, input)
       else await learningApi.createMaterial(selectedTask.id, input)
@@ -217,14 +253,28 @@ export function TasksPage() {
       pushToast(editingMaterial ? '已更新教材' : '已添加教材', 'success')
     } catch (caught) {
       pushToast(messageOf(caught), 'error')
+    } finally {
+      setBusy(false)
     }
   }
+  function readLink() {
+    const name = linkName.trim(),
+      url = linkURL.trim()
+    if (!name && !url) return
+    if (!name || !URL.canParse(url) || !/^https?:\/\//i.test(url)) {
+      setLinkError('请填写链接名称和以 http:// 或 https:// 开头的完整网址。')
+      return false
+    }
+    return { name, url }
+  }
   function addLink() {
-    if (!linkName.trim() || !linkURL.trim()) return
-    setPendingLinks((links) => [
-      ...links,
-      { name: linkName.trim(), url: linkURL.trim() },
-    ])
+    const link = readLink()
+    if (!link) {
+      if (link === undefined) setLinkError('请先填写链接名称和网址。')
+      return
+    }
+    setLinkError('')
+    setPendingLinks((links) => [...links, link])
     setLinkName('')
     setLinkURL('')
   }
@@ -239,6 +289,7 @@ export function TasksPage() {
     event.preventDefault()
     if (!noteMaterialId) return
     try {
+      setBusy(true)
       if (editingNoteId) await learningApi.updateNote(editingNoteId, noteForm)
       else await learningApi.createNote(noteMaterialId, noteForm)
       setNoteMaterialId(undefined)
@@ -251,11 +302,14 @@ export function TasksPage() {
       pushToast('笔记已保存，并完成今日打卡', 'success')
     } catch (caught) {
       pushToast(messageOf(caught), 'error')
+    } finally {
+      setBusy(false)
     }
   }
   async function confirmDelete() {
     if (!confirmTarget) return
     try {
+      setBusy(true)
       if (confirmTarget.kind === 'task') {
         await learningApi.deleteTask(confirmTarget.task.id)
         await refreshTasks()
@@ -275,17 +329,15 @@ export function TasksPage() {
     } catch (caught) {
       pushToast(messageOf(caught), 'error')
       setConfirmTarget(undefined)
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
     <div className="p-tasks">
       <header className="p-page-heading p-tasks__page-heading">
-        <div>
-          <p className="p-eyebrow">学习工作区</p>
-          <h1>任务</h1>
-          <p>把教材、笔记和每天的小进展放在同一个清晰的地方。</p>
-        </div>
+        <h1>学习任务</h1>
         <Button onClick={openNewTask} variant="primary">
           + 新建学习任务
         </Button>
@@ -301,85 +353,86 @@ export function TasksPage() {
         <WorkspaceSkeleton />
       ) : (
         <section className="p-tasks__layout">
-          <aside aria-label="学习任务" className="p-task-sidebar">
-            <div className="p-task-sidebar__heading">
-              <div>
-                <p>学习任务</p>
-                <span>
-                  {tasks.filter((task) => task.status === 'in_progress').length}{' '}
-                  个正在进行
-                </span>
+          {tasks.length > 0 && (
+            <aside aria-label="学习任务" className="p-task-sidebar c-panel">
+              <div className="p-task-sidebar__heading">
+                <h2>任务列表</h2>
+                <span className="c-tag">{tasks.length}</span>
               </div>
-              <button
-                aria-label="新建学习任务"
-                className="c-icon-button"
-                onClick={openNewTask}
-                title="新建学习任务"
-                type="button"
-              >
-                +
-              </button>
-            </div>
-            <div className="p-task-list">
-              {tasks.map((task) => (
-                <article
-                  className={`p-task-row ${task.id === selectedTask?.id ? 'is-selected' : ''}`}
-                  key={task.id}
-                >
-                  <label
-                    className="p-task-check"
-                    title="选择后可与其他任务一起打卡"
-                  >
-                    <input
-                      checked={selectedCheckIns.has(task.id)}
-                      onChange={() =>
-                        setSelectedCheckIns((current) => {
-                          const next = new Set(current)
-                          if (next.has(task.id)) next.delete(task.id)
-                          else next.add(task.id)
-                          return next
-                        })
-                      }
-                      type="checkbox"
-                    />
-                  </label>
-                  <button
-                    className="p-task-row__main"
-                    onClick={() => navigate(`/tasks/${task.id}`)}
-                    type="button"
-                  >
-                    <span className={`p-status-dot ${task.status}`} />
-                    <strong>{task.title}</strong>
-                    <small>
-                      {task.status === 'completed'
-                        ? '已完成'
-                        : task.checkedInToday
-                          ? '今日已打卡'
-                          : '等待开始'}
-                    </small>
-                  </button>
-                  {task.checkedInToday && (
-                    <span className="p-done-mark">✓</span>
-                  )}
-                </article>
-              ))}
-              {!tasks.length && (
-                <EmptyState
-                  action={<Button onClick={openNewTask}>建立第一个任务</Button>}
-                  message="从一个明确的目标开始。"
-                  title="还没有学习任务"
+              {tasks.length > 4 && (
+                <input
+                  aria-label="搜索任务"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索任务"
                 />
               )}
-            </div>
-            <Button
-              disabled={!selectedForCheckIn.length}
-              onClick={() => void checkIn()}
-              variant="primary"
-            >
-              ● 为 {selectedForCheckIn.length || '—'} 个任务打卡
-            </Button>
-          </aside>
-          <section className="p-task-content">
+              <div className="p-task-list">
+                {!visibleTasks.length && <p>没有匹配的任务</p>}
+                {visibleTasks.map((task) => (
+                  <article
+                    className={`p-task-row ${task.id === selectedTask?.id ? 'is-selected' : ''}`}
+                    key={task.id}
+                  >
+                    <label
+                      className="p-task-check"
+                      title="选择后可与其他任务一起打卡"
+                    >
+                      <input
+                        aria-label={'选择打卡：' + task.title}
+                        disabled={task.checkedInToday}
+                        checked={
+                          task.checkedInToday || selectedCheckIns.has(task.id)
+                        }
+                        onChange={() =>
+                          setSelectedCheckIns((current) => {
+                            const next = new Set(current)
+                            if (next.has(task.id)) next.delete(task.id)
+                            else next.add(task.id)
+                            return next
+                          })
+                        }
+                        type="checkbox"
+                      />
+                    </label>
+                    <button
+                      className="p-task-row__main"
+                      aria-current={
+                        task.id === selectedTask?.id ? 'true' : undefined
+                      }
+                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      type="button"
+                    >
+                      <strong>{task.title}</strong>
+                      <small>
+                        {task.status === 'completed'
+                          ? '已完成'
+                          : task.checkedInToday
+                            ? '今日已打卡'
+                            : '待打卡'}
+                      </small>
+                    </button>
+                  </article>
+                ))}
+              </div>
+              <small>勾选多个任务可以一起打卡</small>
+              <Button
+                disabled={!selectedForCheckIn.length}
+                loading={busy}
+                onClick={() => void checkIn()}
+                variant="primary"
+              >
+                <Icon name="check" />
+                {selectedCheckIns.size
+                  ? '为 ' + selectedForCheckIn.length + ' 个任务打卡'
+                  : selectedTask.checkedInToday
+                    ? '今日已打卡'
+                    : '为当前任务打卡'}
+              </Button>
+            </aside>
+          )}
+          <section className="p-task-content c-panel">
             {selectedTask ? (
               <>
                 <header className="p-task-hero">
@@ -390,35 +443,34 @@ export function TasksPage() {
                         : '进行中'}
                     </span>
                     <h2>{selectedTask.title}</h2>
-                    <p>
-                      {selectedTask.description ||
-                        '还没有目标说明。点击“管理任务”补充这一阶段的学习目标。'}
-                    </p>
+                    {selectedTask.description && (
+                      <p>{selectedTask.description}</p>
+                    )}
                   </div>
                   <div className="p-task-hero__actions">
                     <Button onClick={() => openTaskEditor(selectedTask)}>
-                      管理任务
+                      <Icon name="pen" size={16} />
+                      编辑任务
                     </Button>
-                    <Button
+                    <button
+                      className="c-icon-button c-icon-button--danger"
+                      aria-label="删除任务"
+                      title="删除任务"
                       onClick={() =>
                         setConfirmTarget({ kind: 'task', task: selectedTask })
                       }
-                      variant="danger"
                     >
-                      删除任务
-                    </Button>
+                      <Icon name="trash" />
+                    </button>
                   </div>
                 </header>
-                <TaskPractices taskId={selectedTask.id} />
+                <TaskPractices key={selectedTask.id} taskId={selectedTask.id} />
                 <div className="p-section-heading">
-                  <div>
-                    <p className="p-eyebrow">这个任务的学习资料</p>
-                    <h2>教材与笔记</h2>
-                  </div>
-                  <Button
-                    onClick={() => openMaterialDialog()}
-                    variant="primary"
-                  >
+                  <h2>
+                    <Icon name="book" size={20} />
+                    教材与笔记
+                  </h2>
+                  <Button onClick={() => openMaterialDialog()}>
                     + 添加教材
                   </Button>
                 </div>
@@ -441,7 +493,7 @@ export function TasksPage() {
                             title="删除教材"
                             type="button"
                           >
-                            ×
+                            <Icon name="trash" size={16} />
                           </button>
                         </div>
                         <h3>{material.title}</h3>
@@ -483,7 +535,7 @@ export function TasksPage() {
                                 onClick={() => startNote(material.id, note)}
                                 type="button"
                               >
-                                <span>MD</span>
+                                <Icon name="note" size={16} />
                                 <strong>{note.title}</strong>
                                 <small>编辑</small>
                               </button>
@@ -495,49 +547,41 @@ export function TasksPage() {
                   </div>
                 ) : (
                   <EmptyState
-                    action={
-                      <Button
-                        onClick={() => openMaterialDialog()}
-                        variant="primary"
-                      >
-                        添加教材
-                      </Button>
-                    }
-                    icon="↗"
-                    message="书籍、视频和网络文章都会以链接形式保存，内容不被复制进系统。"
-                    title="给这个任务放上第一份教材"
+                    icon={<Icon name="book" size={24} />}
+                    message="添加书籍、视频或文章后，可以在教材下写笔记。"
+                    title="还没有教材"
                   />
                 )}
               </>
             ) : (
               <EmptyState
-                action={
-                  <Button onClick={openNewTask} variant="primary">
-                    新建学习任务
-                  </Button>
-                }
-                message="任务是这个系统的主体。每个任务拥有自己的学习材料、笔记与打卡记录。"
-                title="选择任务，进入它的教材和笔记。"
+                message="点击右上角的新建学习任务，开始安排练习和整理教材。"
+                title="还没有学习任务"
               />
             )}
           </section>
         </section>
       )}
       {noteMaterialId && (
-        <section className="p-note-studio">
-          <div className="p-note-studio__heading">
-            <div>
-              <p className="p-eyebrow">学习笔记 · 保存后自动打卡</p>
-              <h2>{editingNoteId ? '继续打磨这页笔记' : '记下刚刚想通的事'}</h2>
-              <p>
-                支持 GitHub Flavored
-                Markdown：表格、任务清单、代码块、引用、图片与链接。
-              </p>
-            </div>
-            <Button onClick={() => setNoteMaterialId(undefined)} type="button">
-              收起编辑器
-            </Button>
-          </div>
+        <Modal
+          className="p-note-studio"
+          title={
+            (editingNoteId ? '编辑笔记' : '写笔记') +
+            ' · ' +
+            (materials.find((m) => m.id === noteMaterialId)?.title ?? '')
+          }
+          onClose={() => {
+            const old =
+              notes[noteMaterialId]?.find((n) => n.id === editingNoteId) ??
+              EMPTY_NOTE
+            if (
+              old.title !== noteForm.title ||
+              old.content !== noteForm.content
+            )
+              setDiscard(true)
+            else setNoteMaterialId(undefined)
+          }}
+        >
           <form onSubmit={saveNote}>
             <label htmlFor="note-title">笔记标题</label>
             <input
@@ -567,7 +611,7 @@ export function TasksPage() {
               </Suspense>
             </div>
             <div className="c-form-actions">
-              <Button type="submit" variant="primary">
+              <Button loading={busy} type="submit" variant="primary">
                 保存笔记并打卡
               </Button>
               {editingNoteId && (
@@ -586,10 +630,23 @@ export function TasksPage() {
               )}
             </div>
           </form>
-        </section>
+        </Modal>
+      )}
+      {discard && (
+        <ConfirmDialog
+          title="放弃修改？"
+          description="关闭后，这次没保存的笔记内容会丢失。"
+          actionLabel="放弃修改"
+          onCancel={() => setDiscard(false)}
+          onConfirm={() => {
+            setDiscard(false)
+            setNoteMaterialId(undefined)
+          }}
+        />
       )}
       {showTaskDialog && (
         <TaskDialog
+          busy={busy}
           editing={Boolean(editingTaskId)}
           form={taskForm}
           onChange={setTaskForm}
@@ -599,6 +656,8 @@ export function TasksPage() {
       )}
       {showMaterialDialog && (
         <MaterialDialog
+          linkError={linkError}
+          busy={busy}
           editing={Boolean(editingMaterial)}
           links={pendingLinks}
           linkName={linkName}
@@ -618,6 +677,7 @@ export function TasksPage() {
       )}
       {confirmTarget && (
         <ConfirmDialog
+          loading={busy}
           actionLabel="删除"
           description={confirmDescription(confirmTarget)}
           onCancel={() => setConfirmTarget(undefined)}
@@ -630,6 +690,7 @@ export function TasksPage() {
 }
 
 function TaskDialog({
+  busy,
   editing,
   form,
   onChange,
@@ -637,6 +698,7 @@ function TaskDialog({
   onSubmit,
 }: {
   editing: boolean
+  busy: boolean
   form: TaskInput
   onChange: (form: TaskInput) => void
   onClose: () => void
@@ -682,7 +744,7 @@ function TaskDialog({
           </select>
         </label>
         <div className="c-form-actions">
-          <Button type="submit" variant="primary">
+          <Button loading={busy} type="submit" variant="primary">
             {editing ? '保存更改' : '创建任务'}
           </Button>
           <Button onClick={onClose} type="button">
@@ -694,6 +756,8 @@ function TaskDialog({
   )
 }
 function MaterialDialog({
+  busy,
+  linkError,
   editing,
   links,
   linkName,
@@ -711,6 +775,8 @@ function MaterialDialog({
   taskTitle,
 }: {
   editing: boolean
+  busy: boolean
+  linkError: string
   links: Array<{ name: string; url: string }>
   linkName: string
   linkURL: string
@@ -757,14 +823,17 @@ function MaterialDialog({
             ))}
           </select>
         </label>
+        <p>教材链接（可选）</p>
         <div className="p-link-adder">
           <input
             onChange={(event) => onLinkNameChange(event.target.value)}
+            aria-label="链接名称"
             placeholder="链接名称（例如：课程主页）"
             value={linkName}
           />
           <input
             onChange={(event) => onLinkURLChange(event.target.value)}
+            aria-label="链接网址"
             placeholder="https://..."
             type="url"
             value={linkURL}
@@ -773,6 +842,11 @@ function MaterialDialog({
             添加链接
           </Button>
         </div>
+        {linkError && (
+          <p role="alert" className="c-field-error">
+            {linkError}
+          </p>
+        )}
         {links.length > 0 && (
           <div className="p-pending-links">
             {links.map((link, index) => (
@@ -791,7 +865,7 @@ function MaterialDialog({
           </div>
         )}
         <div className="c-form-actions">
-          <Button type="submit" variant="primary">
+          <Button loading={busy} type="submit" variant="primary">
             保存教材
           </Button>
           <Button onClick={onClose} type="button">
@@ -820,7 +894,7 @@ function MaterialsSkeleton() {
 }
 function confirmDescription(target: ConfirmTarget) {
   if (target.kind === 'task')
-    return `将删除「${target.task.title}」及其全部教材和笔记，此操作无法撤销。`
+    return `将删除「${target.task.title}」及其练习、教材和笔记，此操作无法撤销。`
   if (target.kind === 'material')
     return `将删除教材「${target.material.title}」及其全部笔记，此操作无法撤销。`
   return `将删除笔记「${target.note.title}」，此操作无法撤销。`
