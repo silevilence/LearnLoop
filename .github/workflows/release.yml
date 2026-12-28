@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[vV][0-9]+.[0-9]+.[0-9]*'
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency: release
+
+jobs:
+  publish:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Validate tag and extract release notes
+        run: |
+          node --test .github/scripts/release-notes.test.mjs
+          node .github/scripts/release-notes.mjs "$GITHUB_REF_NAME" < changelog.md > "$RUNNER_TEMP/notes.md"
+          version=${GITHUB_REF_NAME:1}
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=${version/+/_}" >> "$GITHUB_ENV"
+
+      - name: Build image and package its application files
+        run: |
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --tag "$IMAGE:$IMAGE_TAG" --tag "$IMAGE:latest" .
+          container=$(docker create "$IMAGE:$IMAGE_TAG")
+          trap 'docker rm -v "$container"' EXIT
+          bundle=$(mktemp -d)
+          docker cp "$container:/app/." "$bundle"
+          test -x "$bundle/learnloop"
+          test -s "$bundle/web/dist/index.html"
+          tar -czf "$RUNNER_TEMP/learnloop-$VERSION-linux-amd64.tar.gz" -C "$bundle" learnloop web/dist
+
+      - name: Push version and latest to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$IMAGE_TAG"
+          docker push "$IMAGE:latest"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          flags=()
+          if [[ ${VERSION%%+*} == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "V$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
+            "$RUNNER_TEMP/learnloop-$VERSION-linux-amd64.tar.gz"

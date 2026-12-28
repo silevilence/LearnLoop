@@ -37,6 +37,40 @@ docker compose up --build
 镜像是单一运行容器：Go 提供已构建的前端静态资源，`learnloop-data` 卷持久化
 SQLite 数据库与上传文件。访问 `http://localhost:8080`。
 
+## 自动发布
+
+发布前，在根目录的 [changelog.md](changelog.md) 顶部、`# Change Log` 下方写入新版本。
+例如首次发布 `1.2.3` 时，文件内容可以是：
+
+```markdown
+# Change Log
+
+## V1.2.3
+
+### ✨ 新功能
+
+- 可以为学习任务添加教材和笔记。
+```
+
+后续版本按需添加 `### 🚀 优化` 和 `### 🐛 Bug 修复`，省略空分类。可用以下命令
+在仓库根目录预览正文（Bash）。脚本只读取对应二级标题下的内容，直到下一个二级标题。
+版本缺失、重复或正文为空都会中止发布。
+
+```sh
+node .github/scripts/release-notes.mjs v1.2.3 < changelog.md
+```
+
+将更新日志和版本变更一起提交，再将指向该提交的 `v1.2.3` 或 `V1.2.3` 标签推送到 GitHub。
+每次只推送一个版本标签。仓库需允许 GitHub Actions 的 `GITHUB_TOKEN` 写入
+Contents 和 Packages。[发布工作流](.github/workflows/release.yml) 会构建一次镜像，随后：
+
+- 将同一镜像推送到 `ghcr.io/silevilence/learnloop:1.2.3` 和 `ghcr.io/silevilence/learnloop:latest`。
+- 创建 GitHub Release，附上 `learnloop-1.2.3-linux-amd64.tar.gz`。解压到空目录，
+  在该目录执行 `./learnloop` 即可启动，保留同级的 `web/dist`。
+
+预发布标签（如 `v1.2.3-rc.1`）会创建 GitHub 预发布版，也会更新镜像的 `latest`。
+版本含构建信息时，镜像标签把 `+` 替换为 `_`，例如 `1.2.3+build.5` 对应 `1.2.3_build.5`。
+
 ## 配置优先级
 
 默认值 < `config.yaml` < `LEARNLOOP_*` 环境变量。支持的主要变量见

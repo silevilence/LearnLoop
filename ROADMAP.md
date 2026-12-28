@@ -8,11 +8,11 @@
   - [ ] 学习统计：连续打卡天数、本周完成数、练习合格率等
   - [ ] 最近动态：近期笔记与练习记录
 
-- [ ] **自动发布**
-  - [ ] 版本触发：推送语义化版本号 tag（V/v 大小写不论，如 V0.0.0）时触发 GitHub Actions
-  - [ ] GitHub Release：自动构建并发布 GitHub Release，正文内容从 changelog.md 提取对应版本内容
-  - [ ] 镜像发布：构建 Docker 镜像并推送至 ghcr.io，镜像 tag 使用版本号，并且同步latest标签
-  - changelog.md 当前仓库尚不存在，开发时由用户提供有内容的文件作为格式参考
+- [x] **自动发布**
+  - [x] 版本触发：推送语义化版本号 tag（V/v 大小写不论，如 V0.0.0）时触发 GitHub Actions
+  - [x] GitHub Release：自动构建并发布 GitHub Release，正文内容从 changelog.md 提取对应版本内容
+  - [x] 镜像发布：构建 Docker 镜像并推送至 ghcr.io，镜像 tag 使用版本号，并且同步 latest 标签
+  - [changelog.md](changelog.md) 格式与发布步骤见 [README 自动发布](README.md#自动发布)
 
 ## 🚧 开发中
 
