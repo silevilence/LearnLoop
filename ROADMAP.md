@@ -11,7 +11,7 @@
 - [ ] **自动发布**
   - [ ] 版本触发：推送语义化版本号 tag（V/v 大小写不论，如 V0.0.0）时触发 GitHub Actions
   - [ ] GitHub Release：自动构建并发布 GitHub Release，正文内容从 changelog.md 提取对应版本内容
-  - [ ] 镜像发布：构建 Docker 镜像并推送至 ghcr.io，镜像 tag 使用版本号
+  - [ ] 镜像发布：构建 Docker 镜像并推送至 ghcr.io，镜像 tag 使用版本号，并且同步latest标签
   - changelog.md 当前仓库尚不存在，开发时由用户提供有内容的文件作为格式参考
 
 ## 🚧 开发中
