@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -153,6 +154,17 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	}
 	plan.Revision++
 	if err := s.repo.SaveStudy(ctx, plan); err != nil {
+		// The same answer may have been accepted after this request read the plan.
+		// Only return a committed result. Never reapply a stale command.
+		if c.Action == "submit" && errors.Is(err, repository.ErrStudyConflict) {
+			latest, readErr := s.repo.Study(ctx, id)
+			if readErr != nil {
+				return StudyView{}, fmt.Errorf("read concurrent submission: %w", readErr)
+			}
+			if repeatedSubmission(latest.History, c) {
+				return s.studyView(task, latest, now), nil
+			}
+		}
 		return StudyView{}, fmt.Errorf("persist workspace: %w", err)
 	}
 	return s.studyView(task, plan, now), nil

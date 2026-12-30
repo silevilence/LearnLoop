@@ -22,7 +22,8 @@ func (r *GormLearningRepository) Study(ctx context.Context, id string) (model.St
 	if plan.Revision == 0 {
 		return model.StudyPlan{TaskID: id}, nil
 	}
-	if err := r.db.WithContext(ctx).Where("task_id = ?", id).Order("sequence DESC").Find(&plan.History).Error; err != nil {
+	// Another tab can commit a newer revision between the two reads.
+	if err := r.db.WithContext(ctx).Where("task_id = ? AND sequence <= ?", id, plan.Revision).Order("sequence DESC").Find(&plan.History).Error; err != nil {
 		return plan, fmt.Errorf("read study answers: %w", err)
 	}
 	return plan, nil

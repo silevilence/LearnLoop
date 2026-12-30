@@ -54,7 +54,7 @@ type StudyAnswer struct {
 	Choice     int             `json:"choice"`
 	Correct    bool            `json:"correct"`
 	Date       string          `json:"date"`
-	Sequence   int             `json:"-"`
+	Sequence   int             `json:"-"` // Revision that first persisted this answer.
 }
 
 type LessonProgress struct {

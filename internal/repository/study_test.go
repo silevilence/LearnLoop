@@ -59,6 +59,14 @@ func TestStudyTransactionAndConflict(t *testing.T) {
 	if err := r.SaveStudy(ctx, plan); !errors.Is(err, ErrStudyConflict) {
 		t.Fatal("stale update accepted")
 	}
+	// A second request can commit after the plan read and before the history read.
+	if err := db.Create(&model.StudyAnswer{TaskID: "t", ID: "new", Sequence: 3}).Error; err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := r.Study(ctx, "t")
+	if err != nil || len(snapshot.History) != 1 || snapshot.History[0].ID != "a" {
+		t.Fatalf("unexpected history at revision 2: %d records, %v", len(snapshot.History), err)
+	}
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	if _, err := r.Study(cancelled, "t"); !errors.Is(err, context.Canceled) {
