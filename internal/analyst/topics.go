@@ -28,6 +28,7 @@ func Topics() []Topic {
 	topics = append(topics, essay5()...)
 	topics = append(topics, essay6()...)
 	topics = append(topics, essay7()...)
+	topics = append(topics, essay8()...)
 	return topics
 }
 
