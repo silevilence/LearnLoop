@@ -1,6 +1,9 @@
 package analyst
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Origin describes the scope of use, not the answer quality. The publishing
 // pipeline checks both. A task import cannot write to this registry.
@@ -18,7 +21,7 @@ type Origin struct {
 
 func (s Origin) Publishable(day string) bool {
 	if (s.Kind != "original" && s.Kind != "licensed") || s.Release != "learnloop" ||
-		s.Edition != Edition || s.Location == "" || s.Reviewer == "" || s.Permission == "" {
+		s.Edition != Edition || strings.TrimSpace(s.Location) == "" || strings.TrimSpace(s.Reviewer) == "" || strings.TrimSpace(s.Permission) == "" {
 		return false
 	}
 	if s.Until != "" {

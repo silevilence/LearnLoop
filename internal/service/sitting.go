@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,6 +66,11 @@ func beginMock(d *model.StudyData, c StudyCommand, now time.Time) error {
 		if w.Deadline != 0 && w.Submitted == "" {
 			return course.ContentIssue("请先交卷正在计时的论文")
 		}
+	}
+	if ready, err := mockRelease(); err != nil {
+		return fmt.Errorf("verify published papers: %w", err)
+	} else if !ready {
+		return course.ContentIssue("内置试卷尚未通过内容审核，请检查题库清单")
 	}
 	opts := simulationOptions(d)
 	if c.Kind != opts.Mode || c.Version != opts.Rules.Version || c.Kind != "practice" && c.Kind != "strict" {

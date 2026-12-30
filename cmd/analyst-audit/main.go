@@ -7,16 +7,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"learnloop/internal/analyst"
 )
 
 func report(out io.Writer, area string, onlyGaps bool) error {
-	lessons, err := analyst.PublishedLessons()
+	content, err := analyst.CurrentContent()
 	if err != nil {
 		return fmt.Errorf("课程清单: %w", err)
 	}
-	plan := analyst.Worklist(analyst.PublicScope(), lessons, analyst.Topics())
+	plan := content.Audit(time.Now().Format(time.DateOnly))
 	if area != "" {
 		if _, ok := plan.Areas[area]; !ok {
 			return fmt.Errorf("未知领域 %q", area)
@@ -38,11 +39,34 @@ func report(out io.Writer, area string, onlyGaps bool) error {
 	return nil
 }
 
+func candidate(out io.Writer) error {
+	c, err := analyst.CurrentContent()
+	if err != nil {
+		return err
+	}
+	rows, err := c.Digests()
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(rows); err != nil {
+		return fmt.Errorf("输出候选摘要: %w", err)
+	}
+	return nil
+}
 func main() {
+	digests := flag.Bool("digests", false, "仅打印候选内容摘要，供逐项复核差异")
 	area := flag.String("area", "", "只列出该领域的目标明细，如 K1、C2、E3")
 	gaps := flag.Bool("gaps", false, "明细只列缺少内容的目标")
 	flag.Parse()
-	if err := report(os.Stdout, *area, *gaps); err != nil {
+	var err error
+	if *digests {
+		err = candidate(os.Stdout)
+	} else {
+		err = report(os.Stdout, *area, *gaps)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

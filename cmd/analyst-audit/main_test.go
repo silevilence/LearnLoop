@@ -21,3 +21,19 @@ func TestReport(t *testing.T) {
 	require.NoError(t, json.Unmarshal(out.Bytes(), &p))
 	require.Empty(t, p.Rows)
 }
+
+func TestReleaseReportAndCandidate(t *testing.T) {
+	var out bytes.Buffer
+	require.NoError(t, report(&out, "", true))
+	var r analyst.ReleaseAudit
+	require.NoError(t, json.Unmarshal(out.Bytes(), &r))
+	require.Empty(t, r.Rows)
+	require.True(t, r.PublicUsable)
+	require.False(t, r.Complete)
+	require.Len(t, r.ToVerify, 153)
+	out.Reset()
+	require.NoError(t, candidate(&out))
+	var rows map[string]string
+	require.NoError(t, json.Unmarshal(out.Bytes(), &rows))
+	require.Len(t, rows, r.Checked)
+}

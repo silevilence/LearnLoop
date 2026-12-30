@@ -77,6 +77,9 @@ func (x *Supply) inspectLesson(l course.Lesson, assigned map[string]bool) {
 		if len(q.ID) != 1 || q.ID < "A" || q.ID > "Z" || slices.Contains(x.Questions, q.ID) {
 			continue
 		}
+		if q.ID == "A" && q.Correction || q.ID == "B" && !q.Correction && l.ID != "flow" {
+			continue
+		}
 		key := QuestionKey(q)
 		if seen[key] || assigned[key] {
 			continue

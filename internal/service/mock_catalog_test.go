@@ -26,3 +26,15 @@ func TestMockCatalogRecommendsUnseenFirst(t *testing.T) {
 	require.True(t, opts[1].Seen)
 	require.Contains(t, opts[1].Reason, "同源")
 }
+
+func TestMockCatalogWarnsAboutImportedSharedPassage(t *testing.T) {
+	p := analyst.PaperPlans()[0]
+	rules := analyst.ExamBatches()[0]
+	for _, key := range []string{analyst.StemKey("choice", p.Choices[70].Choice.Material, "换了一个问题"), analyst.StemKey("case", p.Cases[4].Work.Brief, "换标题")} {
+		d := model.StudyData{Program: &model.Program{}, Library: []model.LibraryItem{{Key: key}}}
+		rows := paperOptions(&d, rules)
+		require.Equal(t, "B", rows[0].Code)
+		require.True(t, rows[1].Seen)
+		require.NotEmpty(t, rows[1].Reason)
+	}
+}
