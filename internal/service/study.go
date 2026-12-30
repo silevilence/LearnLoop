@@ -217,7 +217,9 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
-	case "dailyStart", "dailyOpen", "dailyAppend", "dailyClose":
+	case "dailyRepeat":
+		return voluntaryRepeat(p, c.Lesson, now)
+	case "dailyStart", "dailyOpen", "dailyAppend", "dailyRefresh", "dailyClose":
 		return manageSession(p, c, now)
 	case "dailyLimit":
 		if !inProgram(d) || c.Limit < 1 || c.Limit > maxDailyLimit {

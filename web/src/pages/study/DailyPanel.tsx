@@ -17,8 +17,8 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
     ? daily.proposed.find((i) => i.kind === 'first')?.target
     : daily.eligible.find((id) => !data.progress[id]?.practiced)
   const lesson = data.lessons.find((l) => l.id === first)
-  async function begin(id: string) {
-    const q = (await send({ action: 'open', lesson: id }))?.open
+  async function begin(id: string, action: 'open' | 'dailyRepeat' = 'open') {
+    const q = (await send({ action, lesson: id }))?.open
     if (q) setParams({ answer: q.id })
   }
   return (
@@ -58,9 +58,7 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
             )}
           </div>
           {daily.proposed &&
-            (!daily.session ||
-              (daily.session.day === daily.day &&
-                daily.proposed.length > 0)) && (
+            (!daily.session || daily.session.day === daily.day) && (
               <>
                 <div className="p-study__row">
                   <strong>
@@ -123,13 +121,59 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
                     </Button>
                   </div>
                 )}
-                {!daily.proposed.length && (
+                {daily.session?.items.some((i) => !i.attempt) && (
+                  <div>
+                    <Button
+                      disabled={busy}
+                      onClick={() =>
+                        void send({
+                          action: 'dailyRefresh',
+                          attempt: daily.session?.id ?? '',
+                        })
+                      }
+                    >
+                      重新生成未开始部分
+                    </Button>
+                  </div>
+                )}
+                {!daily.proposed.length && !daily.session && (
                   <p>当前没有适合安排的新题。可继续学习，或查看剩余时间。</p>
                 )}
               </>
             )}
         </>
       )}
+      {daily.gaps?.length ? (
+        <div className="p-study__stack">
+          <strong>{daily.gaps.length} 个考点暂缺新题</strong>
+          {daily.gaps.map((g) => (
+            <div key={g.target} className="p-study__row">
+              <div>
+                {g.title} · 为复习保留 {g.reserved} 道
+                {g.oldPrompt && <small>可选旧题 · {g.oldPrompt}</small>}
+              </div>
+              {g.canRepeat && (
+                <Button
+                  disabled={busy || !!data.open}
+                  onClick={() => void begin(g.target, 'dailyRepeat')}
+                >
+                  重做旧题
+                </Button>
+              )}
+            </div>
+          ))}
+          <div className="p-study__actions">
+            {next && (
+              <Link className="p-study__link" to={'?lesson=' + next.id}>
+                继续学习
+              </Link>
+            )}
+            <Link className="p-study__link" to="?bank=1">
+              补充题目
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

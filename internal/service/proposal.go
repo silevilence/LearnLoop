@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"learnloop/internal/analyst"
+	"learnloop/internal/course"
 	"learnloop/internal/model"
 )
 
@@ -146,6 +147,9 @@ func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rank
 
 func propose(d model.StudyData, history []model.StudyAnswer, v *DailyView) {
 	v.Proposed = []model.DailyItem{}
+	v.Gaps = nil
+	p := model.StudyPlan{Data: d, History: history}
+	used := []course.Question{}
 	v.Minutes = 0
 	remaining := budgetRemaining(d, v.Day)
 	included := map[string]bool{}
@@ -158,14 +162,24 @@ func propose(d model.StudyData, history []model.StudyAnswer, v *DailyView) {
 				remaining -= it.Minutes
 			}
 			included[it.Target] = true
+			if slot := plannedChoice(&d, it.Target); slot != nil {
+				used = append(used, slot.Objective.Question)
+			}
 		}
 	}
 	for _, n := range rankOptions(d, history, v) {
-		if len(v.Proposed) >= v.Limit {
+		if len(included) >= v.Limit {
 			break
 		}
 		if included[n.Target] || n.Minutes+v.Minutes > remaining && n.rank != 0 {
 			continue
+		}
+		q, ok := availablePractice(&p, n, v, used)
+		if !ok {
+			continue
+		}
+		if q.ID != "" {
+			used = append(used, q)
 		}
 		included[n.Target] = true
 		v.Proposed = append(v.Proposed, n.DailyItem)

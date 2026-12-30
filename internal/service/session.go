@@ -147,9 +147,12 @@ func manageSession(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		archiveDrill(d.Program)
 		set = &model.Drill{ID: uuid.NewString(), Day: day}
 		d.Program.Drill = set
-	case "dailyAppend":
+	case "dailyAppend", "dailyRefresh":
 		if set.Day != day {
 			return ErrInvalidInput
+		}
+		if c.Action == "dailyRefresh" {
+			set.Slots = slices.DeleteFunc(set.Slots, func(slot model.DrillSlot) bool { return slot.Item.Attempt == "" })
 		}
 	default:
 		return ErrInvalidInput
@@ -190,7 +193,7 @@ func freezeSlot(p *model.StudyPlan, item model.DailyItem, now time.Time) (model.
 		return s, true
 	}
 	if l := findLesson(&p.Data, item.Target); l != nil {
-		q, repeat, ok := dailyChoice(p, l, item)
+		q, repeat, ok := dailyChoice(p, l, item, now.Format(time.DateOnly))
 		if !ok {
 			return s, false
 		}
@@ -218,17 +221,12 @@ func freezeSlot(p *model.StudyPlan, item model.DailyItem, now time.Time) (model.
 	return s, true
 }
 
-func dailyChoice(p *model.StudyPlan, l *course.Lesson, item model.DailyItem) (course.Question, bool, bool) {
-	if item.Kind != "extra" {
+func dailyChoice(p *model.StudyPlan, l *course.Lesson, item model.DailyItem, day string) (course.Question, bool, bool) {
+	if item.Kind == "review" {
 		return nextQuestion(p, l, item.Kind)
 	}
-	pool, _ := practicePool(*l, p.History)
-	for _, q := range pool {
-		if !slices.ContainsFunc(p.History, func(a model.StudyAnswer) bool { return a.Lesson == l.ID && a.Question.ID == q.ID }) {
-			return q, false, true
-		}
-	}
-	return course.Question{}, false, false
+	q, repeat, ok := pickPractice(p, l, item.Kind, day)
+	return q, repeat, ok && !repeat
 }
 
 func openSlot(p *model.StudyPlan, s *model.DrillSlot, now time.Time) error {
@@ -241,6 +239,10 @@ func openSlot(p *model.StudyPlan, s *model.DrillSlot, now time.Time) error {
 			return course.ContentIssue("请先交卷当前题目")
 		}
 		a := *s.Objective
+		l := findLesson(d, a.Lesson)
+		if l == nil || !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return q.ID == a.Question.ID }) {
+			return course.ContentIssue("题目已撤回，请更新未开始部分")
+		}
 		d.Open = &a
 		d.Current = a.Lesson
 		s.Item.Attempt = a.ID

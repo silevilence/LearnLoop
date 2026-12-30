@@ -7,6 +7,13 @@ export interface SubjectOption {
   attempt?: string
 }
 export interface DailyView {
+  gaps?: {
+    target: string
+    title: string
+    reserved: number
+    canRepeat: boolean
+    oldPrompt?: string
+  }[]
   session?: DailySession
   limit?: number
   minutes?: number

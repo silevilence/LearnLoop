@@ -107,3 +107,37 @@ it('跨日显示原进度，并按原清单编号继续', () => {
   fireEvent.click(screen.getByRole('button', { name: '结束这份练习' }))
   expect(screen.getByRole('dialog')).toBeVisible()
 })
+
+it('保留复习新题，旧题需主动选择', () => {
+  const send = vi.fn().mockResolvedValue(undefined)
+  const data = sampleStudy({
+    nextLesson: 'flow',
+    daily: {
+      day,
+      eligible: ['flow'],
+      subjects: [],
+      proposed: [],
+      gaps: [
+        {
+          target: 'flow',
+          title: '起步',
+          reserved: 2,
+          canRepeat: true,
+          oldPrompt: '桥有多宽？',
+        },
+      ],
+    },
+  })
+  render(
+    <MemoryRouter>
+      <DailyPanel busy={false} data={data} send={send} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/为复习保留 2 道/)).toBeVisible()
+  expect(screen.getByRole('link', { name: '补充题目' })).toHaveAttribute(
+    'href',
+    '/?bank=1',
+  )
+  fireEvent.click(screen.getByRole('button', { name: /重做/ }))
+  expect(send).toHaveBeenCalledWith({ action: 'dailyRepeat', lesson: 'flow' })
+})

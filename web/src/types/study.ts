@@ -208,7 +208,7 @@ export interface LibraryEntry {
 export type Command =
   | { action: 'dailyStart' }
   | { action: 'dailyOpen'; attempt: string; item: string }
-  | { action: 'dailyAppend'; attempt: string }
+  | { action: 'dailyAppend' | 'dailyRefresh'; attempt: string }
   | { action: 'dailyClose'; attempt: string; confirmed: true }
   | { action: 'dailyLimit'; limit: number }
   | { action: 'prepare' | 'leaveProgram' }
@@ -240,7 +240,7 @@ export type Command =
   | { action: 'upgrade' }
   | { action: 'note'; attempt: string; note: string }
   | { action: 'correct'; attempt: string }
-  | { action: 'open' | 'review'; lesson: string }
+  | { action: 'open' | 'review' | 'dailyRepeat'; lesson: string }
   | { action: 'submit'; attempt: string; choice: number }
   | { action: 'hint'; attempt: string }
   | { action: 'enroll'; course: string }

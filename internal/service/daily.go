@@ -18,6 +18,7 @@ type SubjectOption struct {
 }
 
 type DailyView struct {
+	Gaps     []PracticeGap     `json:"gaps,omitempty"`
 	Session  *SessionView      `json:"session,omitempty"`
 	Limit    int               `json:"limit"`
 	Proposed []model.DailyItem `json:"proposed"`

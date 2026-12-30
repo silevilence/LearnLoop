@@ -72,7 +72,10 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		if lesson == nil || a != nil || len(lesson.Questions) == 0 {
 			return ErrInvalidInput
 		}
-		if c.Action != "diagnose" && inProgram(d) {
+		if inProgram(d) {
+			if c.Action == "diagnose" && plannedChoice(d, c.Lesson) != nil {
+				return ErrInvalidInput
+			}
 			if slot := plannedChoice(d, c.Lesson); slot != nil && (c.Action == "open" || slot.Item.Kind == "review") {
 				return openSlot(p, slot, now)
 			}
@@ -92,6 +95,12 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 			mode = "review"
 		}
 		q, repeat, ok := nextQuestion(p, lesson, mode)
+		if inProgram(d) && mode != "review" && len(lesson.Questions) > 0 && lesson.Questions[0].ID == "A" {
+			q, repeat, ok = pickPractice(p, lesson, mode, now.Format(time.DateOnly))
+			if !ok {
+				return course.ContentIssue("没有可换的新情境，请继续学习或补充题目")
+			}
+		}
 		if !ok {
 			return ErrInvalidInput
 		}
