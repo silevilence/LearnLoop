@@ -72,7 +72,7 @@ func newDraft(d *model.StudyData, w model.Writing) error {
 			w.Items[i].Points[j].Mark = ""
 		}
 	}
-	if w.Kind == "essay" {
+	if w.Kind == "essay" && w.MaterialID == "" {
 		w.Title = "全文改稿"
 	}
 	addWriting(d, w)

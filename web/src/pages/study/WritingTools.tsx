@@ -19,7 +19,11 @@ export function SourcePanel({
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
   const outline = all.find(
-    (a) => a.kind === 'outline' && a.submitted && !a.focus,
+    (a) =>
+      a.kind === 'outline' &&
+      a.submitted &&
+      !a.focus &&
+      a.materialId === w.materialId,
   )
   return (
     <div className="p-study__stack">

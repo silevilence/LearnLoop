@@ -9,7 +9,8 @@ export function TopicList({
   busy,
   send,
   kind,
-}: StudyActions & { kind: WritingKind }) {
+  minutes,
+}: StudyActions & { kind: WritingKind; minutes?: number }) {
   const [, setParams] = useSearchParams()
   const topics = data.topics?.filter(
     (t) => t.kind === (kind === 'case' ? 'case' : 'essay'),
@@ -21,7 +22,14 @@ export function TopicList({
     )
     const w =
       draft ??
-      (await send({ action: 'startTopic', lesson: id, kind }))?.writings?.[0]
+      (
+        await send({
+          action: 'startTopic',
+          lesson: id,
+          kind,
+          ...(kind === 'essay' ? { minutes } : {}),
+        })
+      )?.writings?.[0]
     if (w) setParams({ writing: w.id })
   }
   return (
@@ -53,7 +61,15 @@ export function TopicList({
                     <span>{t.title}</span>
                   </div>
                   <Button
-                    disabled={busy}
+                    disabled={
+                      busy ||
+                      (!draft &&
+                        kind === 'essay' &&
+                        (!minutes ||
+                          !Number.isInteger(minutes) ||
+                          minutes < 1 ||
+                          minutes > 240))
+                    }
                     aria-label={label + ' ' + t.title}
                     onClick={() => void open(t.id)}
                   >

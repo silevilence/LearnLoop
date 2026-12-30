@@ -1,10 +1,11 @@
 package service
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"learnloop/internal/analyst"
 	"learnloop/internal/model"
-	"time"
 )
 
 func startTopic(d *model.StudyData, c StudyCommand, now time.Time) error {
@@ -16,13 +17,33 @@ func startTopic(d *model.StudyData, c StudyCommand, now time.Time) error {
 			continue
 		}
 		for _, old := range d.Writings {
-			if old.MaterialID == c.Lesson && old.Kind == c.Kind && old.Submitted == "" && old.Focus == "" {
+			if old.Submitted != "" {
+				continue
+			}
+			if c.Kind == analyst.Essay && old.Deadline > 0 || old.MaterialID == c.Lesson && old.Kind == c.Kind && old.Focus == "" {
 				return ErrInvalidInput
 			}
 		}
 		w := topic.Work
-		if topic.Kind != analyst.Case || c.Kind != analyst.Case {
-			return ErrInvalidInput
+		if topic.Kind == analyst.Case {
+			if c.Kind != analyst.Case {
+				return ErrInvalidInput
+			}
+		} else {
+			switch c.Kind {
+			case "outline":
+				w.Kind = c.Kind
+			case "paragraph":
+				w = analyst.Manuscript(w, true)
+			case analyst.Essay:
+				if c.Minutes < 1 || c.Minutes > 240 {
+					return ErrInvalidInput
+				}
+				w = analyst.Manuscript(w, false)
+				w.Deadline = now.Add(time.Duration(c.Minutes) * time.Minute).UnixMilli()
+			default:
+				return ErrInvalidInput
+			}
 		}
 		w.ID = uuid.NewString()
 		addWriting(d, w)

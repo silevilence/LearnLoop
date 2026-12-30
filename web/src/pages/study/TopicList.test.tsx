@@ -99,3 +99,40 @@ it('在反馈环逐步查看记录，末端返回测量', () => {
     'true',
   )
 })
+
+it('选择论文方向并开始限时全文', async () => {
+  const { EssayList } = await import('./EssayList')
+  const data = sampleStudy({
+    topics: [
+      {
+        id: 'E1-a',
+        kind: 'essay',
+        area: 'E1',
+        title: '需求变化下的范围决策',
+        guided: true,
+        needs: [],
+      },
+    ],
+  })
+  const send = vi.fn().mockResolvedValue(undefined)
+  render(
+    <MemoryRouter>
+      <EssayList data={data} busy={false} send={send} />
+    </MemoryRouter>,
+  )
+  fireEvent.change(screen.getByLabelText('专项写作方式'), {
+    target: { value: 'essay' },
+  })
+  fireEvent.change(screen.getByLabelText('专项限时（分钟）'), {
+    target: { value: '80' },
+  })
+  fireEvent.click(
+    screen.getByRole('button', { name: '练习 需求变化下的范围决策' }),
+  )
+  expect(send).toHaveBeenCalledWith({
+    action: 'startTopic',
+    kind: 'essay',
+    lesson: 'E1-a',
+    minutes: 80,
+  })
+})
