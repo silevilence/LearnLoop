@@ -133,6 +133,7 @@ function CourseList({ data, busy, send }: StudyActions) {
         </div>
       )}
       <RetentionReport data={data} />
+      {data.scope && <Coverage data={data} />}
       <CourseResources taskId={data.taskId} />
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
@@ -192,7 +193,7 @@ function CourseList({ data, busy, send }: StudyActions) {
           ))}
         </details>
       )}
-      {data.course === 'analyst' && <Coverage data={data} />}
+      {!data.scope && data.course === 'analyst' && <Coverage data={data} />}
     </>
   )
   async function enter(l: Lesson) {

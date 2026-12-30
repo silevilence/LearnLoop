@@ -55,3 +55,20 @@ export interface StudyPath {
   next?: string
   reason: string
 }
+
+export interface ProgressRow {
+  id: string
+  aligned: boolean
+  verified: boolean
+  learnable: boolean
+  practice: boolean
+  studied: boolean
+  passed: boolean
+  questions?: string[]
+  variants?: number
+  bindings?: { topic: string; part: number; point: string }[]
+  scheduled?: string
+  pending?: number
+  written?: string[]
+  gaps?: string[]
+}

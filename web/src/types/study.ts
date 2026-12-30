@@ -1,4 +1,4 @@
-import type { Lab, Scope, Topic, StudyPath } from './analyst'
+import type { Lab, Scope, Topic, StudyPath, ProgressRow } from './analyst'
 
 export interface FlowContext {
   from: string
@@ -114,6 +114,7 @@ export interface ExamResult {
 }
 export interface Study {
   path?: StudyPath
+  coverage?: ProgressRow[]
   scope?: Scope
   topics?: Topic[]
   unmapped?: string[]

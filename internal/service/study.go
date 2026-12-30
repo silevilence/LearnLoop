@@ -52,6 +52,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Coverage   []ProgressRow                   `json:"coverage,omitempty"`
 	Path       *StudyPath                      `json:"path,omitempty"`
 	Topics     []analyst.Topic                 `json:"topics,omitempty"`
 	Scope      *analyst.Scope                  `json:"scope,omitempty"`
@@ -104,6 +105,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		v.Topics = analyst.Topics()
 		path := learningPath(&d, scope, v.Topics)
 		v.Path = &path
+		v.Coverage = progressReport(scope, d, append(p.NewAnswers, p.History...), v.Topics)
 		v.Unmapped = d.Program.Unmapped
 	}
 	for _, item := range d.Library {

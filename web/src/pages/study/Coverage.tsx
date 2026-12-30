@@ -1,3 +1,4 @@
+import { ProgramCoverage } from './ProgramCoverage'
 import { Link } from 'react-router-dom'
 import type { Study } from '../../types/study'
 
@@ -22,6 +23,10 @@ const areas: [string, string[], string?][] = [
   ['专业英语', []],
 ]
 export function Coverage({ data }: { data: Study }) {
+  if (data.scope && data.coverage)
+    return (
+      <ProgramCoverage data={data} rows={data.coverage} scope={data.scope} />
+    )
   return (
     <details className="c-panel">
       <summary>综合知识 · 考点覆盖表</summary>
