@@ -45,7 +45,17 @@ export function DailyNext({
   ...actions
 }: { attempt: string } & StudyActions) {
   const session = actions.data.daily?.session
-  if (!session?.items.some((i) => i.attempt === attempt && i.done)) return null
+  const day =
+    actions.data.history.find((a) => a.id === attempt)?.date ??
+    actions.data.writings?.find((w) => w.id === attempt)?.submitted
+  if (!actions.data.daily || !day) return null
+  const report = (
+    <Link className="p-study__link" to={'?report=' + day}>
+      查看练习报告
+    </Link>
+  )
+  if (!session?.items.some((i) => i.attempt === attempt && i.done))
+    return report
   const item = session.items[session.position]
   return (
     <div className="p-study__row">
@@ -53,6 +63,7 @@ export function DailyNext({
         日练 · 已交 {session.items.filter((i) => i.done).length} /{' '}
         {session.items.length} 项
       </strong>
+      {report}
       {item ? (
         <Continue {...actions} session={session} item={item} />
       ) : (

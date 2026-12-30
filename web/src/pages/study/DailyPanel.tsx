@@ -25,7 +25,9 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
     <section className="c-panel p-study__stack">
       <div className="p-study__row">
         <h2>每日练习</h2>
-        <small>{daily.day}</small>
+        <Link className="p-study__link" to={'?report=' + daily.day}>
+          {daily.day} · 练习报告
+        </Link>
       </div>
       {daily.session && (
         <DailySessionPanel

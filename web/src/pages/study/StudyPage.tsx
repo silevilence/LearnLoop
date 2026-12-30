@@ -15,6 +15,7 @@ import { RetentionReport } from './RetentionReport'
 import { Coverage } from './Coverage'
 import { WritingPage, WritingList } from './WritingPage'
 import { EssayList } from './EssayList'
+import { DailyReport } from './DailyReport'
 import { DailyPanel } from './DailyPanel'
 import { GoalPanel } from './GoalPanel'
 import { AuthorPage } from './AuthorPage'
@@ -91,6 +92,11 @@ function Workspace({ taskId }: { taskId: string }) {
             自建课程
           </Link>
         </section>
+      ) : params.has('report') && actions.data.daily ? (
+        <DailyReport
+          {...actions}
+          day={params.get('report') || actions.data.today}
+        />
       ) : params.has('bank') ? (
         <ImportPage {...actions} />
       ) : params.has('topic') ? (
