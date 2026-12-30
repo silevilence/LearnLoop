@@ -97,7 +97,7 @@ func (u unit) lesson(scope Scope) (course.Lesson, error) {
 			return l, course.ContentIssue("答案越界")
 		}
 		q := course.Question{ID: ids[j], Prompt: p.Prompt, Source: l.Source, Location: "lab", Explanation: p.Why, Hint: u.Hint, Correction: j == 2}
-		q.Material = assessmentContext(u.ID)
+		q.Material = assessmentContexts[u.ID]
 		if j == 1 && u.Material != "" {
 			q.Material = u.Material
 			q.NextBlank = u.NextBlank
@@ -127,42 +127,36 @@ func (u unit) lesson(scope Scope) (course.Lesson, error) {
 }
 
 // A learner can receive a question without opening the lesson, including in daily drills.
-func assessmentContext(id string) string {
-	switch id {
-	case "k2-1":
-		return "按 1 B = 8 bit，1 Mb/s = 1,000,000 bit/s 计算。未列出的开销忽略。"
-	case "k2-7":
-		return "订单接口要求必填字段有效、资源存在、更新时业务版本一致。同一操作号与相同内容的成功请求重发时不得重复写入。"
-	case "k4-2":
-		return "本项目按业务决策、数据日常维护、平台运行和使用分析四类职责分工。"
-	case "k6-4":
-		return "金额以万元计，PV 表示计划价值，EV 表示挣值，AC 表示实际成本。按同一统计日判断。"
-	case "k7-2":
-		return "按内部约定只提供任务必需的信息。普通演示不得使用实际业务资料，查阅完整原件须经批准并留痕。"
-	case "k7-3":
-		return "园区将对外接入、内部业务、数据存储和运维管理分区。按资源的直接职责判断。"
-	case "k7-5":
-		return "本次演练的 RTO 为 60 分钟，RPO 为 15 分钟，等于上限算达标。"
-	case "k7-7":
-		return "同一任务期间各部件失效独立，不考虑维修。切换按必定成功计算。"
-	case "k11-2":
-		return "退款按优先次序判断。没有原单先补单，超过 7 天交人工复核，金额大于 500 元须主管批准，其他自动受理。命中一条即停止。"
-	case "k11-4":
-		return "系统采用边界、控制、实体与仓储对象分工的设计。"
-	case "k13-1":
-		return "只统计约定服务时间内的业务不可用时间，重叠中断只计算一次。"
-	case "k13-3":
-		return "本次演练依次核实影响、限制影响并恢复业务、验证服务、事后复盘。"
-	case "k13-6":
-		return "按业务价值与技术状态评估。保留健康系统，必要时封装，无法维护的关键能力另行重建，依赖已解除的无用系统可归档。"
-	case "k14-2":
-		return "示例项目要求重要改动先讨论，再附测试和说明提请合并，按评审意见完善，合并后跟踪发布。"
-	case "k15-2":
-		return "假设甲版适用于仓库终端，7 月 1 日切换为乙版。按签订合同时的版本执行。两版均不适用于门店终端。"
-	case "k16-2":
-		return "同一资源一次只能选择一个用途。金额单位为万元，除特别说明外均为同一期间的净收益。"
-	case "k17-3":
-		return "所有选项按（甲件数，乙件数）表示。只在给出的四个组合中选择，等于资源上限也可行。"
+var assessmentContexts = map[string]string{
+	"k2-1":  "按 1 B = 8 bit，1 Mb/s = 1,000,000 bit/s 计算。未列出的开销忽略。",
+	"k2-7":  "订单接口要求必填字段有效、资源存在、更新时业务版本一致。同一操作号与相同内容的成功请求重发时不得重复写入。",
+	"k4-2":  "本项目按业务决策、数据日常维护、平台运行和使用分析四类职责分工。",
+	"k6-4":  "金额以万元计，PV 表示计划价值，EV 表示挣值，AC 表示实际成本。按同一统计日判断。",
+	"k7-2":  "按内部约定只提供任务必需的信息。普通演示不得使用实际业务资料，查阅完整原件须经批准并留痕。",
+	"k7-3":  "园区将对外接入、内部业务、数据存储和运维管理分区。按资源的直接职责判断。",
+	"k7-5":  "本次演练的 RTO 为 60 分钟，RPO 为 15 分钟，等于上限算达标。",
+	"k7-7":  "同一任务期间各部件失效独立，不考虑维修。切换按必定成功计算。",
+	"k11-2": "退款按优先次序判断。没有原单先补单，超过 7 天交人工复核，金额大于 500 元须主管批准，其他自动受理。命中一条即停止。",
+	"k11-4": "系统采用边界、控制、实体与仓储对象分工的设计。",
+	"k13-1": "只统计约定服务时间内的业务不可用时间，重叠中断只计算一次。",
+	"k13-3": "本次演练依次核实影响、限制影响并恢复业务、验证服务、事后复盘。",
+	"k13-6": "按业务价值与技术状态评估。保留健康系统，必要时封装，无法维护的关键能力另行重建，依赖已解除的无用系统可归档。",
+	"k14-2": "示例项目要求重要改动先讨论，再附测试和说明提请合并，按评审意见完善，合并后跟踪发布。",
+	"k15-2": "假设甲版适用于仓库终端，7 月 1 日切换为乙版。按签订合同时的版本执行。两版均不适用于门店终端。",
+	"k16-2": "同一资源一次只能选择一个用途。金额单位为万元，除特别说明外均为同一期间的净收益。",
+	"k17-3": "所有选项按（甲件数，乙件数）表示。只在给出的四个组合中选择，等于资源上限也可行。",
+}
+
+// SharedPassage distinguishes a reading passage from the common rules shown
+// for independent problems. The full question key still includes both.
+func SharedPassage(material string) bool {
+	if material == "" {
+		return false
 	}
-	return ""
+	for _, rule := range assessmentContexts {
+		if material == rule {
+			return false
+		}
+	}
+	return true
 }

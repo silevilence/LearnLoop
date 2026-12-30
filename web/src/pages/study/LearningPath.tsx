@@ -40,7 +40,7 @@ export function PathTopic({
   busy,
   send,
 }: StudyActions & { id: string }) {
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const node = data.path?.items.find((n) => n.id === id)
   if (!node || node.kind === 'learn')
     return (
@@ -49,6 +49,51 @@ export function PathTopic({
         message="请返回学习路线查看当前目录。"
       />
     )
+  const key = params.get('step')
+  if (key !== null) {
+    const step = data.agenda?.steps.find(
+      (s) => s.kind === 'topic' && s.lesson === id && s.item === key,
+    )
+    if (!step)
+      return (
+        <section className="c-panel p-study__intro">
+          <h1>今日安排已更新</h1>
+          <Link className="c-button" to="?agenda=1">
+            查看最新安排
+          </Link>
+        </section>
+      )
+    async function runStep(item: string, draft?: string) {
+      const attempt =
+        draft ?? (await send({ action: 'openStep', item }))?.writings?.[0].id
+      if (attempt) setParams({ writing: attempt })
+    }
+    return (
+      <section className="c-panel p-study__intro">
+        <small>今日安排 · {step.minutes} 分钟</small>
+        <h1>{step.name}</h1>
+        <p>
+          {step.minutes >= 120
+            ? '开始后连续计时，到时收取最后保存的稿件。'
+            : '按今天安排的练习作答，交卷后逐项核对。'}
+        </p>
+        <Button
+          variant="primary"
+          loading={busy}
+          onClick={() => void runStep(key, step.attempt)}
+        >
+          {step.attempt
+            ? '继续草稿'
+            : step.minutes >= 120
+              ? '开始计时'
+              : '开始练习'}
+        </Button>
+        <Link className="p-study__link" to="?agenda=1">
+          返回今日安排
+        </Link>
+      </section>
+    )
+  }
   async function start(n: PathItem) {
     if (n.kind === 'learn') return
     const attempt =

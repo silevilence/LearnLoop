@@ -340,6 +340,7 @@ export interface Answer {
   date: string
 }
 export interface TodayStudy {
+  item?: string
   parent?: string
   point?: string
   taskId: string

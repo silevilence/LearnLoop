@@ -21,6 +21,9 @@ func applyLosses(p *model.StudyPlan, s *model.Sitting, r *MockReport, now time.T
 			continue
 		}
 		row := r.Choices[loss.Number-1]
+		if row.Choice < 0 {
+			continue
+		}
 		a := openAnswer(p, l, row.Question, "exam")
 		a.Kind = "text"
 		a.Repeat = s.Seen
@@ -33,9 +36,7 @@ func applyLosses(p *model.StudyPlan, s *model.Sitting, r *MockReport, now time.T
 			n.Due = old.Due
 			d.Reviews[l.ID] = n
 		}
-		if a.Choice >= 0 {
-			p.NewAnswers = append(p.NewAnswers, *a)
-		}
+		p.NewAnswers = append(p.NewAnswers, *a)
 	}
 	for _, it := range r.Works {
 		id := ""

@@ -63,7 +63,7 @@ func mockBlocks(program *model.Program) []Allocation {
 	var result []Allocation
 	for i, name := range []string{"甲卷", "乙卷"} {
 		if program != nil && slices.ContainsFunc(program.Runs, func(r model.Sitting) bool {
-			return r.Sheet.Code == []string{"A", "B"}[i] && !r.CaseAbsent && len(r.Essay.Picks) == 1
+			return !r.Seen && r.Sheet.Code == []string{"A", "B"}[i] && !r.CaseAbsent && len(r.Essay.Picks) == 1
 		}) {
 			continue
 		}

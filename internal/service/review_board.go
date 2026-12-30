@@ -39,7 +39,7 @@ func recallQueue(d *model.StudyData, day string) []RecallItem {
 			continue
 		}
 		it := RecallItem{Target: id, Name: l.Title, Due: r.Due, Strengthen: r.Strengthen, Blocked: r.NeedsVariant}
-		if d.Open != nil && d.Open.Lesson == id {
+		if d.Open != nil && d.Open.Mode != "model" && d.Open.Lesson == id {
 			it.Attempt = d.Open.ID
 		}
 		items = append(items, it)

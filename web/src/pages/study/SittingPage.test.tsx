@@ -17,6 +17,9 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }))
 it('答单选、标记、导航及交卷提示可用键盘操作', () => {
   const send = show()
+  expect(
+    screen.getByRole('button', { name: '保存答题卡' }).parentElement,
+  ).toHaveClass('p-study__submit')
   fireEvent.click(screen.getByLabelText(/甲选项/))
   click('标记回看')
   click('下一题')

@@ -16,7 +16,7 @@ func exposureKeys(q course.Question) []string {
 	if f := strings.TrimSpace(q.Family); f != "" {
 		keys = append(keys, "family:"+strings.ToLower(f))
 	}
-	if strings.TrimSpace(q.Material) != "" {
+	if analyst.SharedPassage(q.Material) {
 		keys = append(keys, analyst.StemKey("material", q.Material, ""))
 	}
 	return keys

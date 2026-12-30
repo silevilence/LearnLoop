@@ -8,6 +8,8 @@ function itemLink(item: TodayStudy) {
   const base = '/tasks/' + encodeURIComponent(item.taskId) + '/study?'
   if (item.mode === 'rewrite' && item.parent && !item.attempt)
     return base + 'review=' + encodeURIComponent(item.lesson)
+  if (item.mode === 'topic' && item.item && !item.attempt)
+    return base + new URLSearchParams({ topic: item.lesson, step: item.item })
   if (item.mode === 'topic')
     return (
       base +

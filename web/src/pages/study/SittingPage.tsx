@@ -257,7 +257,7 @@ function ActiveCard({
             : '已选题均已作答'}{' '}
         · {flagged.length} 题标记回看
       </p>
-      <div className="p-study__actions">
+      <div className="p-study__actions p-study__submit">
         <span role="status">{status}</span>
         <Button disabled={!dirty} loading={busy} onClick={() => void save()}>
           保存答题卡

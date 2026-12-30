@@ -87,6 +87,11 @@ func pathCandidates(d *model.StudyData, s analyst.Scope, topics []analyst.Topic)
 		if !t.Guided {
 			n.Needs = append(n.Needs, t.Area+"-a")
 		}
+		if t.Kind == analyst.Case {
+			n.Done, n.Attempt = caseProgress(d.Writings, t)
+			list = append(list, n)
+			continue
+		}
 		for _, w := range d.Writings {
 			if w.MaterialID != n.ID || w.Part != 0 || w.Focus != "" || w.Kind != "essay" && w.Kind != kind {
 				continue

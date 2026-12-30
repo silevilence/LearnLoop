@@ -22,7 +22,7 @@ func sameSource(a, b course.Question) bool {
 	if f := strings.TrimSpace(a.Family); f != "" && strings.EqualFold(f, strings.TrimSpace(b.Family)) {
 		return true
 	}
-	if a.Material != "" && analyst.StemKey("", a.Material, "") == analyst.StemKey("", b.Material, "") {
+	if analyst.SharedPassage(a.Material) && analyst.SharedPassage(b.Material) && analyst.StemKey("", a.Material, "") == analyst.StemKey("", b.Material, "") {
 		return true
 	}
 	return analyst.QuestionKey(a) == analyst.QuestionKey(b)

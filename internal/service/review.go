@@ -104,6 +104,7 @@ func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
 }
 
 type TodayStudy struct {
+	Item    string `json:"item,omitempty"`
 	Parent  string `json:"parent,omitempty"`
 	Point   string `json:"point,omitempty"`
 	TaskID  string `json:"taskId"`
@@ -213,7 +214,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 				continue
 			}
 			first := a.Steps[0]
-			item.Parent, item.Point = first.Parent, first.Point
+			item.Item, item.Parent, item.Point = first.Item, first.Parent, first.Point
 			item.Mode, item.Lesson, item.Name, item.Attempt = first.Kind, first.Lesson, first.Name, first.Attempt
 		}
 		if item.Mode != "" && item.Title != "" {

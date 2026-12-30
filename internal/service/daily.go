@@ -105,6 +105,12 @@ func subjectProgress(ws []model.Writing, id, kind string, part int) (bool, strin
 			draft = w.ID
 			continue
 		}
+		if part > 0 && w.Part == 0 {
+			if part <= len(w.Items) && strings.TrimSpace(w.Items[part-1].Text) != "" {
+				return true, ""
+			}
+			continue
+		}
 		if slices.ContainsFunc(w.Items, func(item model.WrittenItem) bool { return strings.TrimSpace(item.Text) != "" }) {
 			return true, ""
 		}
@@ -112,11 +118,27 @@ func subjectProgress(ws []model.Writing, id, kind string, part int) (bool, strin
 	return false, draft
 }
 
-func essayStage(d model.StudyData, history []model.StudyAnswer, t analyst.Topic, known map[string]bool) (SubjectOption, bool) {
+// A case can be submitted all at once or as individual daily questions.
+func caseProgress(ws []model.Writing, t analyst.Topic) (bool, string) {
+	var draft string
+	done := len(t.Work.Items) > 0
+	for i := range t.Work.Items {
+		ok, id := subjectProgress(ws, t.ID, analyst.Case, i+1)
+		if !ok {
+			done = false
+			if draft == "" {
+				draft = id
+			}
+		}
+	}
+	return done, draft
+}
+
+func essayStage(d model.StudyData, history []model.StudyAnswer, t analyst.Topic, known, cases map[string]bool) (SubjectOption, bool) {
 	material := false
 	for _, id := range t.Needs {
 		if strings.HasPrefix(id, "C") {
-			if ok, _ := subjectProgress(d.Writings, id, analyst.Case, 0); !ok {
+			if !cases[id] {
 				return SubjectOption{}, false
 			}
 			material = true
@@ -147,6 +169,12 @@ func essayStage(d model.StudyData, history []model.StudyAnswer, t analyst.Topic,
 }
 func subjectOptions(d model.StudyData, history []model.StudyAnswer, topics []analyst.Topic, known map[string]bool) []SubjectOption {
 	opts := []SubjectOption{}
+	cases := map[string]bool{}
+	for _, t := range topics {
+		if t.Kind == analyst.Case {
+			cases[t.ID], _ = caseProgress(d.Writings, t)
+		}
+	}
 	// Eligibility is confined to this task's submitted work and notes.
 	for _, t := range topics {
 		if t.Kind == analyst.Case {
@@ -162,7 +190,7 @@ func subjectOptions(d model.StudyData, history []model.StudyAnswer, topics []ana
 			}
 			continue
 		}
-		if opt, ok := essayStage(d, history, t, known); ok {
+		if opt, ok := essayStage(d, history, t, known, cases); ok {
 			opts = append(opts, opt)
 		}
 	}

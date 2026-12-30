@@ -74,6 +74,28 @@ func (r *GormLearningRepository) ActiveStudyPlans(ctx context.Context) ([]model.
 	if err := db.Where("task_id IN (?)", active).Order("task_id").Find(&plans).Error; err != nil {
 		return nil, fmt.Errorf("list active courses: %w", err)
 	}
+	// Agenda eligibility needs successful diagnostics and notes. Read only
+	// their metadata in one query, and respect each plan's snapshot revision.
+	byTask := make(map[string]*model.StudyPlan)
+	for i := range plans {
+		p := &plans[i]
+		if p.Data.Program != nil && p.Data.Program.Active && p.Data.Goal != nil {
+			byTask[p.TaskID] = p
+		}
+	}
+	if len(byTask) == 0 {
+		return plans, nil
+	}
+	var answers []model.StudyAnswer
+	if err := db.Select("id", "task_id", "sequence", "lesson", "diagnostic", "correct", "hinted", "repeat", "choice").
+		Where("task_id IN (?)", active).Order("sequence DESC").Find(&answers).Error; err != nil {
+		return nil, fmt.Errorf("read agenda history: %w", err)
+	}
+	for _, a := range answers {
+		if p := byTask[a.TaskID]; p != nil && a.Sequence <= p.Revision && (a.Diagnostic || p.Data.Notes[a.ID] != "") {
+			p.History = append(p.History, a)
+		}
+	}
 	return plans, nil
 }
 

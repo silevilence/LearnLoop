@@ -121,6 +121,11 @@ func rankSubject(d model.StudyData, opt SubjectOption) rankedItem {
 func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rankedItem {
 	progress := experienceByLesson(hs)
 	choices := []rankedItem{}
+	if d.Open != nil && d.Open.Mode == "model" {
+		// Nothing in the resume item or the rest of the queue should identify the model.
+		choices = append(choices, rankedItem{DailyItem: model.DailyItem{Key: "mixed", Target: "mixed", Kind: "resume", Title: "图论混合练习", Reason: "接着上次未交的题目", Minutes: 5, Attempt: d.Open.ID, Repeat: d.Open.Repeat}})
+		d.Open = nil
+	}
 	for _, id := range v.Eligible {
 		if item, ok := rankObjective(d, id, v.Day, progress[id]); ok {
 			choices = append(choices, item)
