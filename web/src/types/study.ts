@@ -1,4 +1,4 @@
-import type { Lab, Scope, Topic } from './analyst'
+import type { Lab, Scope, Topic, StudyPath } from './analyst'
 
 export interface FlowContext {
   from: string
@@ -83,7 +83,7 @@ export interface Goal {
   priority: string
 }
 export interface Step {
-  kind: 'learn' | 'practice' | 'review' | 'case' | 'rewrite'
+  kind: 'learn' | 'practice' | 'review' | 'case' | 'rewrite' | 'topic'
   lesson?: string
   name: string
   minutes: number
@@ -113,6 +113,7 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  path?: StudyPath
   scope?: Scope
   topics?: Topic[]
   unmapped?: string[]

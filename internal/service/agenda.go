@@ -120,6 +120,10 @@ func agenda(d *model.StudyData, now time.Time) *Agenda {
 			a.add(Step{Kind: "rewrite", Name: w.Title, Attempt: w.ID, Minutes: 5}, g.Minutes)
 		}
 	}
+	if inProgram(d) {
+		programAgenda(d, a, day)
+		return a
+	}
 	addCase := func() {
 		if d.Course != "analyst" {
 			return

@@ -1,5 +1,6 @@
 import { answerOutcome } from '../../utils/answerLabels'
 import { useLayoutEffect } from 'react'
+import { LearningPath, PathTopic, Prerequisites } from './LearningPath'
 import { CourseHeader, CourseResources } from './CourseHeader'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -91,6 +92,8 @@ function Workspace({ taskId }: { taskId: string }) {
         </section>
       ) : params.has('bank') ? (
         <ImportPage {...actions} />
+      ) : params.has('topic') ? (
+        <PathTopic {...actions} id={params.get('topic')!} />
       ) : params.has('writing') ? (
         <WritingPage
           {...actions}
@@ -134,40 +137,49 @@ function CourseList({ data, busy, send }: StudyActions) {
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
       )}
-      {data.lessons.map((l) => (
-        <section className="c-panel p-study__row" key={l.id}>
-          <div>
-            <small>
-              {l.chapter} ·{' '}
-              {data.progress[l.id]?.read
-                ? '已学'
-                : data.progress[l.id]?.skipped
-                  ? '短测跳过'
-                  : '待学'}
-            </small>
-            <h2>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void enter(l)}
-              >
-                {l.title}
-              </button>
-            </h2>
-            <p>{l.goal}</p>
-          </div>
-          <Button
-            variant={data.current === l.id ? 'primary' : 'secondary'}
-            disabled={busy}
-            onClick={() => void enter(l)}
-          >
-            {data.current === l.id ? '继续学习' : '开始学习'}
-          </Button>
-          {!data.open && (
-            <PracticeButton data={data} busy={busy} send={send} lesson={l.id} />
-          )}
-        </section>
-      ))}
+      {data.path ? (
+        <LearningPath data={data} busy={busy} send={send} enter={enter} />
+      ) : (
+        data.lessons.map((l) => (
+          <section className="c-panel p-study__row" key={l.id}>
+            <div>
+              <small>
+                {l.chapter} ·{' '}
+                {data.progress[l.id]?.read
+                  ? '已学'
+                  : data.progress[l.id]?.skipped
+                    ? '短测跳过'
+                    : '待学'}
+              </small>
+              <h2>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void enter(l)}
+                >
+                  {l.title}
+                </button>
+              </h2>
+              <p>{l.goal}</p>
+            </div>
+            <Button
+              variant={data.current === l.id ? 'primary' : 'secondary'}
+              disabled={busy}
+              onClick={() => void enter(l)}
+            >
+              {data.current === l.id ? '继续学习' : '开始学习'}
+            </Button>
+            {!data.open && (
+              <PracticeButton
+                data={data}
+                busy={busy}
+                send={send}
+                lesson={l.id}
+              />
+            )}
+          </section>
+        ))
+      )}
       {data.history?.length > 0 && (
         <details className="c-panel">
           <summary>作答历史 · {data.history.length} 次</summary>
@@ -212,6 +224,7 @@ function LessonView({
         <small>{lesson.chapter}</small>
         <h1>{lesson.title}</h1>
         <p>{lesson.goal}</p>
+        <Prerequisites data={data} id={lesson.id} />
       </section>
       <section className="c-panel p-study__stack">
         <h2>{lesson.warmup?.id ? '先想一想' : '本节内容'}</h2>

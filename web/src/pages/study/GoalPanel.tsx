@@ -6,6 +6,7 @@ import type { StudyActions } from './useStudy'
 
 const days = ['日', '一', '二', '三', '四', '五', '六']
 const kinds = {
+  topic: '项目练习',
   learn: '学习',
   review: '复测',
   practice: '练习',
@@ -48,9 +49,11 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
       )
     const query = step.attempt
       ? '?writing=' + step.attempt
-      : step.kind === 'case'
-        ? '?train=case'
-        : '?lesson=' + step.lesson
+      : step.kind === 'topic'
+        ? '?topic=' + step.lesson
+        : step.kind === 'case'
+          ? '?train=case'
+          : '?lesson=' + step.lesson
     return (
       <Link className="c-button" to={query}>
         {text}

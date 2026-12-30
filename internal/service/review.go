@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"learnloop/internal/analyst"
 	"learnloop/internal/course"
 	"learnloop/internal/model"
 )
@@ -115,6 +116,14 @@ func recommend(p model.StudyPlan, title, day string) TodayStudy {
 			return item
 		}
 	} else if item.Mode == "" {
+		if inProgram(&d) {
+			path := learningPath(&d, analyst.PublicScope(), analyst.Topics())
+			if path.Next != "" {
+				st := pathStep(path.lookup(path.Next))
+				item.Lesson, item.Mode, item.Attempt, item.Name = st.Lesson, st.Kind, st.Attempt, st.Name
+			}
+			return item
+		}
 		if d.Current != "" && !d.Progress[d.Current].Read && !d.Progress[d.Current].Skipped {
 			item.Mode, item.Lesson = "learn", d.Current
 		} else {
@@ -168,7 +177,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 			result = append(result, item)
 		}
 	}
-	rank := map[string]int{"resume": 0, "review": 1, "rewrite": 2, "practice": 3, "learn": 4, "case": 5}
+	rank := map[string]int{"resume": 0, "review": 1, "rewrite": 2, "practice": 3, "learn": 4, "case": 5, "topic": 5}
 	sort.SliceStable(result, func(i, j int) bool {
 		a, b := result[i], result[j]
 		if a.Mode != b.Mode {

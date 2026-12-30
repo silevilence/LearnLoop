@@ -36,3 +36,22 @@ export interface Topic {
   needs: string[]
   guided: boolean
 }
+
+export interface PathItem {
+  id: string
+  area: string
+  name: string
+  phase: string
+  kind: 'learn' | 'case' | 'paragraph'
+  done: boolean
+  attempt?: string
+  needs?: string[]
+  missing?: string[]
+}
+
+export interface StudyPath {
+  items: PathItem[]
+  order: string[]
+  next?: string
+  reason: string
+}

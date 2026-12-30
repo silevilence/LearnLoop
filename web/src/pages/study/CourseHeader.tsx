@@ -19,6 +19,13 @@ export function CourseHeader({
   const [, setParams] = useSearchParams()
   const read = data.lessons.filter((l) => data.progress[l.id]?.read).length
   const next = data.lessons.find((l) => l.id === data.nextLesson)
+  const project = data.path?.items.find(
+    (n) => n.id === data.path?.next && n.kind !== 'learn',
+  )
+  const showSuggestion =
+    !data.open &&
+    !data.agenda &&
+    !Object.values(data.reviews ?? {}).some((r) => r.due && r.due <= data.today)
   const analyst = data.course === 'analyst'
   return (
     <section className="c-panel p-study__overview">
@@ -36,6 +43,7 @@ export function CourseHeader({
               value={read}
             />
           )}
+          {data.path && showSuggestion && <small>{data.path.reason}</small>}
           {next && <p>{next.goal}</p>}
           <div className="p-study__actions">
             {data.open ? (
@@ -58,6 +66,14 @@ export function CourseHeader({
                   {next.title}
                 </Button>
               )
+            )}
+            {project && showSuggestion && (
+              <Link
+                className="c-button c-button--primary"
+                to={'?topic=' + project.id}
+              >
+                项目练习 · {project.name}
+              </Link>
             )}
             <Link className="c-button" to="?mistakes=all">
               <Icon name="repeat" size={16} />

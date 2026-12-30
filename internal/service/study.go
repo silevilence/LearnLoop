@@ -52,6 +52,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Path       *StudyPath                      `json:"path,omitempty"`
 	Topics     []analyst.Topic                 `json:"topics,omitempty"`
 	Scope      *analyst.Scope                  `json:"scope,omitempty"`
 	Unmapped   []string                        `json:"unmapped,omitempty"`
@@ -101,6 +102,8 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		scope := analyst.PublicScope()
 		v.Scope = &scope
 		v.Topics = analyst.Topics()
+		path := learningPath(&d, scope, v.Topics)
+		v.Path = &path
 		v.Unmapped = d.Program.Unmapped
 	}
 	for _, item := range d.Library {

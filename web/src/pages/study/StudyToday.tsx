@@ -6,6 +6,13 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 
 function itemLink(item: TodayStudy) {
   const base = '/tasks/' + encodeURIComponent(item.taskId) + '/study?'
+  if (item.mode === 'topic')
+    return (
+      base +
+      (item.attempt
+        ? 'writing=' + item.attempt
+        : 'topic=' + encodeURIComponent(item.lesson))
+    )
   if (item.mode === 'exam') return base + 'exam=latest'
   if (item.mode === 'case' || item.mode === 'rewrite')
     return base + (item.attempt ? 'writing=' + item.attempt : 'train=case')
@@ -65,19 +72,21 @@ export function StudyToday() {
             <strong>{item.name}</strong>
           </div>
           <Link className="c-button c-button--primary" to={itemLink(item)}>
-            {item.mode === 'exam'
-              ? '继续模拟卷'
-              : item.mode === 'resume'
-                ? '继续未交题'
-                : item.mode === 'review'
-                  ? '去复测'
-                  : item.mode === 'rewrite'
-                    ? '继续复练'
-                    : item.mode === 'case'
-                      ? '练习案例'
-                      : item.mode === 'practice'
-                        ? '去练习'
-                        : '进入课程'}
+            {item.mode === 'topic'
+              ? '项目练习'
+              : item.mode === 'exam'
+                ? '继续模拟卷'
+                : item.mode === 'resume'
+                  ? '继续未交题'
+                  : item.mode === 'review'
+                    ? '去复测'
+                    : item.mode === 'rewrite'
+                      ? '继续复练'
+                      : item.mode === 'case'
+                        ? '练习案例'
+                        : item.mode === 'practice'
+                          ? '去练习'
+                          : '进入课程'}
           </Link>
         </div>
       ))}
