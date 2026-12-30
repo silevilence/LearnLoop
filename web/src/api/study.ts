@@ -29,6 +29,13 @@ export interface Progress {
   params?: number[]
 }
 export interface Study {
+  open?: Question & {
+    lesson: string
+    mode: string
+    kind: string
+    hint?: string
+  }
+  history: Answer[]
   taskId: string
   title: string
   revision: number
@@ -39,11 +46,26 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'open'; lesson: string }
+  | { action: 'submit'; attempt: string; choice: number }
+  | { action: 'hint'; attempt: string }
   | { action: 'enroll'; course: string }
   | { action: 'position'; lesson: string; step: string; params?: number[] }
   | { action: 'read'; lesson: string }
 
 const path = (id: string) => `/tasks/${encodeURIComponent(id)}/study`
+export interface Answer {
+  id: string
+  lesson: string
+  kind: string
+  mode: string
+  version: number
+  question: Solved
+  choice: number
+  correct: boolean
+  hinted: boolean
+  date: string
+}
 export const studyApi = {
   load: (id: string) => request<Study>(path(id)),
   save: (study: Study, command: Command) =>

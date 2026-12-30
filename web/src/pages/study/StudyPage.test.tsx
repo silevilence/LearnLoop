@@ -64,3 +64,51 @@ it('加载失败可重试', async () => {
   show()
   expect(await screen.findByText('重试')).toBeVisible()
 })
+
+it('恢复未交卷，确认后提交并展示原始解析', async () => {
+  const q = { prompt: '每分钟最多几箱？', options: ['3', '5'], id: 'q' }
+  const data = {
+    taskId: 't',
+    title: '备考',
+    course: 'analyst',
+    revision: 2,
+    lessons: [],
+    open: { ...q, id: 'attempt', lesson: 'flow', kind: 'text' },
+    history: [],
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_: string, init: RequestInit) => ({
+      ok: true,
+      json: async () => ({
+        code: 0,
+        data:
+          init.method === 'POST'
+            ? {
+                ...data,
+                open: null,
+                history: [
+                  {
+                    id: 'attempt',
+                    choice: 1,
+                    correct: true,
+                    question: {
+                      ...q,
+                      answer: 1,
+                      explanation: '两路相加',
+                      feedback: ['偏小', '做对了'],
+                    },
+                  },
+                ],
+              }
+            : data,
+      }),
+    })),
+  )
+  show()
+  fireEvent.click(await screen.findByText('继续答题'))
+  fireEvent.click(screen.getByLabelText(/5/))
+  fireEvent.click(screen.getByText('提交答案'))
+  fireEvent.click(screen.getByText('确认提交'))
+  expect(await screen.findByText('两路相加')).toBeVisible()
+})

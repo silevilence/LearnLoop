@@ -22,6 +22,8 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Attempt  string `json:"attempt"`
+	Choice   *int   `json:"choice"`
 	Action   string `json:"action"`
 	Revision int    `json:"revision"`
 	Course   string `json:"course"`
@@ -30,6 +32,8 @@ type StudyCommand struct {
 	Params   []int  `json:"params"`
 }
 type StudyView struct {
+	History  []model.StudyAnswer             `json:"history"`
+	Open     *OpenQuestion                   `json:"open,omitempty"`
 	TaskID   string                          `json:"taskId"`
 	Title    string                          `json:"title"`
 	Revision int                             `json:"revision"`
@@ -47,6 +51,11 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		lesson.Questions = nil
 		v.Lessons = append(v.Lessons, lesson)
 	}
+	v.Open = publicQuestion(d.Open)
+	v.History = append(p.NewAnswers, p.History...)
+	if v.History == nil {
+		v.History = []model.StudyAnswer{}
+	}
 	return v
 }
 func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand) (StudyView, error) {
@@ -62,10 +71,13 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if c.Action == "" || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
 		return studyView(task, plan, now), nil
 	}
+	if repeatedSubmission(plan.History, c) {
+		return studyView(task, plan, now), nil
+	}
 	if plan.Revision != c.Revision {
 		return StudyView{}, repository.ErrStudyConflict
 	}
-	if err := s.apply(&plan, c); err != nil {
+	if err := s.apply(&plan, c, now); err != nil {
 		return StudyView{}, fmt.Errorf("study action: %w", err)
 	}
 	plan.Revision++
@@ -83,7 +95,7 @@ func findLesson(d *model.StudyData, id string) *course.Lesson {
 	return nil
 }
 
-func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand) error {
+func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	if c.Action == "enroll" {
 		if p.Revision != 0 || c.Course != "analyst" {
@@ -98,6 +110,9 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand) error {
 			}
 		}
 		return nil
+	}
+	if c.Action == "submit" || c.Action == "hint" || c.Action == "open" {
+		return practiceQuestion(p, c, now)
 	}
 	l := findLesson(d, c.Lesson)
 	if l == nil {

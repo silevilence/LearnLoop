@@ -69,3 +69,40 @@ func TestStudyEnrollment(t *testing.T) {
 		t.Fatal("did not resume")
 	}
 }
+
+func TestStudySubmission(t *testing.T) {
+	h, url := studyAPI(t)
+	var state struct {
+		Revision int
+		Open     map[string]any
+		History  []struct {
+			Correct bool
+			Choice  int
+		}
+	}
+	run := func(input map[string]any) {
+		state.Open = nil
+		decodeData(t, requestLearning(t, h, "POST", url, input), &state)
+	}
+	run(map[string]any{"action": "enroll", "course": "analyst"})
+	run(map[string]any{"action": "open", "lesson": "flow", "revision": 1})
+	id := state.Open["id"]
+	if id == nil || state.Open["answer"] != nil || state.Open["explanation"] != nil {
+		t.Fatalf("bad question: %v", state.Open)
+	}
+	answer := map[string]any{"action": "submit", "attempt": id, "choice": 2, "revision": 2}
+	run(answer)
+	run(answer)
+	if len(state.History) != 1 || !state.History[0].Correct || state.Revision != 3 || state.Open != nil {
+		t.Fatalf("bad result %+v", state)
+	}
+	run(map[string]any{"action": "open", "lesson": "flow", "revision": 3})
+	if state.Open["id"] == id {
+		t.Fatal("new question should be independent")
+	}
+	var tasks []struct{ CheckedInToday bool }
+	decodeData(t, requestLearning(t, h, "GET", "/api/v1/tasks", nil), &tasks)
+	if !tasks[0].CheckedInToday {
+		t.Fatal("no check-in")
+	}
+}

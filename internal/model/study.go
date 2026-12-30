@@ -4,16 +4,35 @@ import "learnloop/internal/course"
 
 // StudyPlan is private to one task. A revision guards edits made in another tab.
 type StudyPlan struct {
-	TaskID   string `gorm:"primaryKey;size:36"`
-	Revision int
-	Data     StudyData `gorm:"serializer:json;not null"`
+	History    []StudyAnswer `gorm:"-"`
+	NewAnswers []StudyAnswer `gorm:"-"`
+	TaskID     string        `gorm:"primaryKey;size:36"`
+	Revision   int
+	Data       StudyData `gorm:"serializer:json;not null"`
 }
 
 type StudyData struct {
+	Open     *StudyAnswer
 	Course   string
 	Lessons  []course.Lesson
 	Progress map[string]LessonProgress
 	Current  string
+}
+
+// StudyAnswer freezes both the question and the marking rule at opening time.
+type StudyAnswer struct {
+	ID       string          `gorm:"primaryKey;size:36" json:"id"`
+	TaskID   string          `gorm:"index;not null" json:"-"`
+	Lesson   string          `json:"lesson"`
+	Kind     string          `json:"kind"`
+	Version  int             `json:"version"`
+	Question course.Question `gorm:"serializer:json;not null" json:"question"`
+	Mode     string          `json:"mode"`
+	Hinted   bool            `json:"hinted"`
+	Choice   int             `json:"choice"`
+	Correct  bool            `json:"correct"`
+	Date     string          `json:"date"`
+	Sequence int             `json:"-"`
 }
 
 type LessonProgress struct {

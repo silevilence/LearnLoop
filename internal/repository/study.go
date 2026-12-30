@@ -13,12 +13,15 @@ var ErrStudyConflict = errors.New("study revision changed")
 
 func (r *GormLearningRepository) Study(ctx context.Context, id string) (model.StudyPlan, error) {
 	var plan model.StudyPlan
-	err := r.db.WithContext(ctx).Where("task_id = ?", id).Take(&plan).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return model.StudyPlan{TaskID: id}, nil
-	}
+	err := r.db.WithContext(ctx).Where("task_id = ?", id).Limit(1).Find(&plan).Error
 	if err != nil {
 		return plan, fmt.Errorf("read study plan: %w", err)
+	}
+	if plan.Revision == 0 {
+		return model.StudyPlan{TaskID: id}, nil
+	}
+	if err := r.db.WithContext(ctx).Where("task_id = ?", id).Order("sequence DESC").Find(&plan.History).Error; err != nil {
+		return plan, fmt.Errorf("read study answers: %w", err)
 	}
 	return plan, nil
 }
@@ -41,6 +44,15 @@ func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.Study
 		var task model.StudyTask
 		if err := tx.Select("id").Take(&task, "id = ?", plan.TaskID).Error; err != nil {
 			return fmt.Errorf("verify study task: %w", err)
+		}
+		if len(plan.NewAnswers) > 0 {
+			if err := tx.Create(&plan.NewAnswers).Error; err != nil {
+				return fmt.Errorf("record answers: %w", err)
+			}
+			check := model.CheckIn{ID: plan.NewAnswers[0].ID, TaskID: plan.TaskID, CheckInDate: plan.NewAnswers[0].Date, Source: model.CheckInSourcePractice}
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&check).Error; err != nil {
+				return fmt.Errorf("answer check-in: %w", err)
+			}
 		}
 		return nil
 	})

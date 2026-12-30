@@ -69,6 +69,9 @@ func (r *GormLearningRepository) SaveTask(ctx context.Context, task model.StudyT
 func (r *GormLearningRepository) DeleteTask(ctx context.Context, id string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var practices []model.Practice
+		if err := tx.Where("task_id = ?", id).Delete(&model.StudyAnswer{}).Error; err != nil {
+			return fmt.Errorf("delete task answers: %w", err)
+		}
 		if err := tx.Where("task_id = ?", id).Delete(&model.StudyPlan{}).Error; err != nil {
 			return fmt.Errorf("delete task course: %w", err)
 		}

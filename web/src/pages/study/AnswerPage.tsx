@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { Answer, Study } from '../../api/study'
+import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { FlowDiagram } from './FlowLab'
+import type { StudyActions } from './useStudy'
+
+export function PracticeButton({
+  data,
+  busy,
+  send,
+  lesson,
+}: StudyActions & { lesson: string }) {
+  const [, setParams] = useSearchParams()
+  async function start() {
+    const q = data.open ?? (await send({ action: 'open', lesson }))?.open
+    if (q) setParams({ answer: q.id })
+  }
+  return (
+    <Button disabled={busy} onClick={() => void start()}>
+      {data.open ? '继续未交题' : '直接练习'}
+    </Button>
+  )
+}
+
+export function AnswerPage({ id, ...actions }: StudyActions & { id: string }) {
+  const { data } = actions
+  const result = data.history.find((a) => a.id === id)
+  if (result) return <AnswerResult answer={result} {...actions} />
+  if (!data.open || id !== data.open.id)
+    return (
+      <EmptyState
+        title="未找到这次答题"
+        message="请返回学习路线查看作答历史。"
+      />
+    )
+  return <AnswerForm q={data.open} {...actions} />
+}
+
+function AnswerForm({
+  q,
+  send,
+  busy,
+}: StudyActions & { q: NonNullable<Study['open']> }) {
+  const draft = 'study-' + q.id
+  const [choice, setChoice] = useState(() =>
+    Number(sessionStorage.getItem(draft) ?? -1),
+  )
+  const [confirm, setConfirm] = useState(false)
+  async function submit() {
+    const result = await send({ action: 'submit', attempt: q.id, choice })
+    if (result) sessionStorage.removeItem(draft)
+    else setConfirm(false)
+  }
+  return (
+    <section className="c-panel p-study__stack">
+      <small>{q.hint ? '辅助练习' : '独立作答'} · 单选</small>
+      <h1>{q.prompt}</h1>
+      {q.kind === 'flow' && q.params && <FlowDiagram params={q.params} />}
+      <fieldset className="p-study__options">
+        <legend>选择一个答案</legend>
+        {q.options.map((o, i) => (
+          <label key={o}>
+            <input
+              type="radio"
+              name="choice"
+              checked={choice === i}
+              onChange={() => {
+                setChoice(i)
+                sessionStorage.setItem(draft, String(i))
+              }}
+            />
+            {o}
+          </label>
+        ))}
+      </fieldset>
+      {q.hint && <p className="p-study__insight">{q.hint}</p>}
+      <div className="p-study__actions">
+        <Button
+          variant="primary"
+          disabled={busy || choice < 0}
+          onClick={() => setConfirm(true)}
+        >
+          提交答案
+        </Button>
+        {!q.hint && (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void send({ action: 'hint', attempt: q.id })}
+          >
+            看提示（转为辅助练习）
+          </Button>
+        )}
+      </div>
+      {confirm && (
+        <ConfirmDialog
+          title="提交这道题？"
+          description={
+            '你选了「' + q.options[choice] + '」，提交后会保留本次作答。'
+          }
+          actionLabel="确认提交"
+          danger={false}
+          loading={busy}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => void submit()}
+        />
+      )}
+    </section>
+  )
+}
+function AnswerResult({
+  answer: a,
+  ...actions
+}: StudyActions & { answer: Answer }) {
+  const q = a.question
+  return (
+    <section className="c-panel p-study__stack">
+      <small>
+        {a.date} · {a.hinted ? '辅助练习' : '独立作答'} · 第 {a.version} 版
+      </small>
+      <h1>{a.correct ? '答对了' : '再想一想'}</h1>
+      <h2>{q.prompt}</h2>
+      {a.kind === 'flow' && q.params && (
+        <FlowDiagram
+          params={q.params}
+          highlight={q.focus[a.choice].split(',')}
+        />
+      )}
+      <p>
+        你的答案 {q.options[a.choice]} · 正确答案 {q.options[q.answer]}
+      </p>
+      <div className="p-study__insight">
+        <b>{q.feedback[a.choice]}</b>
+        <p>{q.explanation}</p>
+      </div>
+      <div className="p-study__actions">
+        <Link to={'?lesson=' + a.lesson} className="c-button">
+          回到课程
+        </Link>
+        <PracticeButton {...actions} lesson={a.lesson} />
+      </div>
+    </section>
+  )
+}

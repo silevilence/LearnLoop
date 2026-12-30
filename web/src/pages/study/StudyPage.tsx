@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { useStudy, type StudyActions } from './useStudy'
 import type { Lesson } from '../../api/study'
 import { LessonLab } from './LessonLab'
+import { AnswerPage, PracticeButton } from './AnswerPage'
 
 export function StudyPage() {
   const { taskId = '' } = useParams()
@@ -20,7 +21,9 @@ function Workspace({ taskId }: { taskId: string }) {
     <div className="p-study">
       <nav aria-label="课程位置">
         <Link to={'/tasks/' + taskId}>← {data?.title || '返回任务'}</Link>
-        {lesson && <Link to={'/tasks/' + taskId + '/study'}>学习路线</Link>}
+        {params.size > 0 && (
+          <Link to={'/tasks/' + taskId + '/study'}>学习路线</Link>
+        )}
       </nav>
       {error ? (
         <ErrorBanner message={error} onRetry={retry} />
@@ -49,6 +52,12 @@ function Workspace({ taskId }: { taskId: string }) {
             选用系统分析师课程
           </Button>
         </section>
+      ) : params.has('answer') ? (
+        <AnswerPage
+          {...actions}
+          id={params.get('answer')!}
+          key={params.get('answer')}
+        />
       ) : lesson ? (
         <LessonView key={lesson.id} {...actions} lesson={lesson} />
       ) : (
@@ -69,6 +78,14 @@ function CourseList({ data, busy, send }: StudyActions) {
         </small>
         <h1>学习路线</h1>
         <p>按已收录的小节统计，学完后可以继续做题。</p>
+        {data.open && (
+          <Button
+            variant="primary"
+            onClick={() => setParams({ answer: data.open!.id })}
+          >
+            继续答题
+          </Button>
+        )}
       </section>
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
@@ -97,8 +114,23 @@ function CourseList({ data, busy, send }: StudyActions) {
           >
             {data.current === l.id ? '继续学习' : '开始学习'}
           </Button>
+          {!data.open && (
+            <PracticeButton data={data} busy={busy} send={send} lesson={l.id} />
+          )}
         </section>
       ))}
+      {data.history?.length > 0 && (
+        <details className="c-panel">
+          <summary>作答历史 · {data.history.length} 次</summary>
+          {data.history.map((a) => (
+            <p key={a.id}>
+              <Link className="p-study__link" to={'?answer=' + a.id}>
+                {a.date} · {a.correct ? '答对' : '答错'} · {a.question.prompt}
+              </Link>
+            </p>
+          ))}
+        </details>
+      )}
       <Link className="p-study__link" to={'/tasks/' + data.taskId}>
         查看任务的教材与笔记 →
       </Link>
@@ -144,7 +176,11 @@ function LessonView({
         <div className="p-study__actions">
           <Button onClick={() => setParams({})}>回到目录</Button>
           {p?.read ? (
-            <span className="c-tag">已学 · 待练</span>
+            <span className="c-tag">
+              {data.history?.some((a) => a.lesson === lesson.id && !a.hinted)
+                ? '已学 · 已练'
+                : '已学 · 待练'}
+            </span>
           ) : (
             <Button
               variant="primary"
@@ -159,6 +195,12 @@ function LessonView({
               标记学完
             </Button>
           )}
+          <PracticeButton
+            data={data}
+            busy={busy}
+            send={send}
+            lesson={lesson.id}
+          />
         </div>
       </section>
     </>
