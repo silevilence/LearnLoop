@@ -1,0 +1,62 @@
+package analyst_test
+
+import (
+	"strconv"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"learnloop/internal/analyst"
+	"learnloop/internal/course"
+)
+
+func TestPublicLessons(t *testing.T) {
+	lessons, err := analyst.Lessons()
+	require.NoError(t, err)
+	require.NotEmpty(t, lessons)
+	seen := map[string]bool{}
+	for _, l := range lessons {
+		require.False(t, seen[l.ID])
+		seen[l.ID] = true
+		require.NoError(t, course.Validate(l), l.ID)
+		require.NotNil(t, l.Lab, l.ID)
+		require.NotEmpty(t, l.Body)
+		require.Len(t, l.Questions, 7, l.ID)
+		prompts := map[string]bool{l.Warmup.Prompt: true}
+		for _, q := range l.Questions {
+			require.NotEmpty(t, q.Source)
+			require.False(t, prompts[q.Prompt], q.Prompt)
+			prompts[q.Prompt] = true
+			require.Equal(t, q.ID == "B", q.Correction)
+			require.Len(t, q.Options, 4)
+			require.Contains(t, q.Feedback[q.Answer], "判断正确")
+			require.Contains(t, q.Focus[q.Answer], "lab:")
+		}
+	}
+}
+
+func TestSpotlightLabs(t *testing.T) {
+	lessons, err := analyst.Lessons()
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		id           string
+		frame, focus int
+		cell, result string
+	}{
+		{"k1-2", 3, 3, "替换甲", "2 次未命中"},
+	} {
+		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
+			for _, l := range lessons {
+				if l.ID == tc.id {
+					require.GreaterOrEqual(t, len(l.Lab.Frames), tc.frame)
+					f := l.Lab.Frames[tc.frame-1]
+					require.Equal(t, tc.focus, f.Focus)
+					require.Contains(t, f.Cells[tc.focus-1], tc.cell)
+					require.Contains(t, f.Result, tc.result)
+					return
+				}
+			}
+			t.Fatal("missing lesson", tc.id)
+		})
+	}
+}

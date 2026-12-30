@@ -30,6 +30,15 @@ func prepareProgram(p *model.StudyPlan) error {
 		}
 		d.Lessons = append(d.Lessons, l)
 	}
+	lessons, err := analyst.Lessons()
+	if err != nil {
+		return fmt.Errorf("load published curriculum: %w", err)
+	}
+	for _, l := range lessons {
+		if findLesson(d, l.ID) == nil {
+			d.Lessons = append(d.Lessons, l)
+		}
+	}
 	s := analyst.PublicScope()
 	for i := range d.Lessons {
 		l := &d.Lessons[i]
