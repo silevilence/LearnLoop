@@ -84,6 +84,7 @@ type StudyAnswer struct {
 }
 
 type LessonProgress struct {
+	ReadOn    string `json:"readOn,omitempty"`
 	Skipped   bool   `json:"skipped,omitempty"`
 	Practiced bool   `json:"practiced,omitempty"`
 	Read      bool   `json:"read"`

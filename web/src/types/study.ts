@@ -1,3 +1,4 @@
+import type { DailyView } from './daily'
 import type { Lab, Scope, Topic, StudyPath, ProgressRow } from './analyst'
 
 export interface FlowContext {
@@ -43,6 +44,7 @@ export interface Lesson {
   warmup: Solved
 }
 export interface Progress {
+  readOn?: string
   skipped?: boolean
   practiced?: boolean
   read: boolean
@@ -60,6 +62,7 @@ export interface RubricPoint {
   mark?: Mark
 }
 export interface Writing {
+  part?: number
   trace?: { label: string; actor: string; fact: string }[]
   guided?: boolean
   source?: string
@@ -113,6 +116,7 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  daily?: DailyView
   path?: StudyPath
   coverage?: ProgressRow[]
   scope?: Scope

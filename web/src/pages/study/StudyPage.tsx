@@ -15,6 +15,7 @@ import { RetentionReport } from './RetentionReport'
 import { Coverage } from './Coverage'
 import { WritingPage, WritingList } from './WritingPage'
 import { EssayList } from './EssayList'
+import { DailyPanel } from './DailyPanel'
 import { GoalPanel } from './GoalPanel'
 import { AuthorPage } from './AuthorPage'
 import { ImportPage } from './ImportPage'
@@ -126,6 +127,7 @@ function CourseList({ data, busy, send }: StudyActions) {
   return (
     <>
       <CourseHeader data={data} busy={busy} send={send} enter={enter} />
+      <DailyPanel data={data} busy={busy} send={send} />
       {!!data.lessons.length && (
         <div className="p-study__plan">
           <ReviewPanel data={data} busy={busy} send={send} />

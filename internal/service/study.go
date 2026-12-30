@@ -52,6 +52,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Daily      *DailyView                      `json:"daily,omitempty"`
 	Coverage   []ProgressRow                   `json:"coverage,omitempty"`
 	Path       *StudyPath                      `json:"path,omitempty"`
 	Topics     []analyst.Topic                 `json:"topics,omitempty"`
@@ -133,6 +134,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	if v.History == nil {
 		v.History = []model.StudyAnswer{}
 	}
+	v.Daily = dayEligibility(p, v.History, v)
 	return v
 }
 func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand) (StudyView, error) {
@@ -297,6 +299,7 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 		progress := d.Progress[l.ID]
 		if c.Action == "read" {
 			if !progress.Read {
+				progress.ReadOn = now.Format(time.DateOnly)
 				spend(d, now.Format(time.DateOnly), 10)
 			}
 			progress.Skipped = false
