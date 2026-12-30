@@ -31,19 +31,20 @@ type Review struct {
 
 // StudyAnswer freezes both the question and the marking rule at opening time.
 type StudyAnswer struct {
-	Repeat   bool            `json:"repeat"`
-	ID       string          `gorm:"primaryKey;size:36" json:"id"`
-	TaskID   string          `gorm:"index;not null" json:"-"`
-	Lesson   string          `json:"lesson"`
-	Kind     string          `json:"kind"`
-	Version  int             `json:"version"`
-	Question course.Question `gorm:"serializer:json;not null" json:"question"`
-	Mode     string          `json:"mode"`
-	Hinted   bool            `json:"hinted"`
-	Choice   int             `json:"choice"`
-	Correct  bool            `json:"correct"`
-	Date     string          `json:"date"`
-	Sequence int             `json:"-"`
+	OriginalID string          `json:"originalId,omitempty"`
+	Repeat     bool            `json:"repeat"`
+	ID         string          `gorm:"primaryKey;size:36" json:"id"`
+	TaskID     string          `gorm:"index;not null" json:"-"`
+	Lesson     string          `json:"lesson"`
+	Kind       string          `json:"kind"`
+	Version    int             `json:"version"`
+	Question   course.Question `gorm:"serializer:json;not null" json:"question"`
+	Mode       string          `json:"mode"`
+	Hinted     bool            `json:"hinted"`
+	Choice     int             `json:"choice"`
+	Correct    bool            `json:"correct"`
+	Date       string          `json:"date"`
+	Sequence   int             `json:"-"`
 }
 
 type LessonProgress struct {

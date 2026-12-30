@@ -63,6 +63,7 @@ export type Command =
 
 const path = (id: string) => `/tasks/${encodeURIComponent(id)}/study`
 export interface Answer {
+  originalId?: string
   repeat?: boolean
   id: string
   lesson: string

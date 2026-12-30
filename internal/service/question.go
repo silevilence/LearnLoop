@@ -127,6 +127,7 @@ func revisit(p *model.StudyPlan, c StudyCommand) error {
 			}
 		}
 		d.Open = openAnswer(p, l, q, "correction")
+		d.Open.OriginalID = a.ID
 		return nil
 	}
 	return ErrInvalidInput

@@ -71,7 +71,7 @@ func TestStudyCorrection(t *testing.T) {
 	a := tr.submit(3)
 	tr.do(StudyCommand{Action: "correct", Attempt: a.ID})
 	b := tr.submit(2)
-	if a.Correct || a.Question.Focus[a.Choice] != "AM,SB" || !b.Correct || b.Mode != "correction" || b.Question.ID != "B" {
+	if a.Correct || a.Question.Focus[a.Choice] != "AM,SB" || !b.Correct || b.Mode != "correction" || b.Question.ID != "B" || b.OriginalID != a.ID {
 		t.Fatalf("incorrect correction %+v", b)
 	}
 	if len(tr.state.History) != 2 || tr.state.History[1].Choice != 3 {

@@ -7,6 +7,7 @@ import type { Lesson } from '../../api/study'
 import { LessonLab } from './LessonLab'
 import { Mistakes } from './Mistakes'
 import { ReviewPanel } from './ReviewPanel'
+import { RetentionReport } from './RetentionReport'
 import { AnswerPage, PracticeButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -97,6 +98,7 @@ function CourseList({ data, busy, send }: StudyActions) {
       {!!data.lessons.length && (
         <ReviewPanel data={data} busy={busy} send={send} />
       )}
+      <RetentionReport data={data} />
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
       )}
