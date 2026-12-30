@@ -41,6 +41,21 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
   function item(step: Step) {
     const text =
       kinds[step.kind] + ' · ' + step.name + ' · ' + step.minutes + ' 分钟'
+    if (step.kind === 'review' && step.attempt)
+      return (
+        <Link className="c-button" to={'?answer=' + step.attempt}>
+          {text}
+        </Link>
+      )
+    if (step.parent && !step.attempt)
+      return (
+        <Link
+          className="c-button"
+          to={'?writing=' + step.parent + '&point=' + step.point}
+        >
+          {text}
+        </Link>
+      )
     if (step.item && !step.attempt)
       return (
         <Button disabled={busy} onClick={() => void openProject(step.item!)}>

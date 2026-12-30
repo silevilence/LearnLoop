@@ -37,7 +37,10 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
           busy={busy}
         />
       )}
-      {!daily.session && !daily.eligible.length && !daily.subjects.length ? (
+      {!daily.session &&
+      !daily.eligible.length &&
+      !daily.subjects.length &&
+      !daily.proposed?.length ? (
         <div className="p-study__row">
           <p>学完一课或独立通过短测后，就能练对应内容。</p>
           {next && (

@@ -2,6 +2,8 @@ package model
 
 // DailyItem contains only what is safe to display before an exercise opens.
 type DailyItem struct {
+	Parent  string `json:"parent,omitempty"`
+	Point   string `json:"point,omitempty"`
 	Key     string `json:"key"`
 	Kind    string `json:"kind"`
 	Target  string `json:"target"`

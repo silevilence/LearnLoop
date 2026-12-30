@@ -43,6 +43,14 @@ func syncSession(p *model.StudyPlan) {
 	for i := range d.Program.Drill.Slots {
 		s := &d.Program.Drill.Slots[i]
 		it := &s.Item
+		if it.Parent != "" && it.Attempt == "" {
+			for _, w := range d.Writings {
+				if w.Parent == it.Parent && w.Focus == it.Point {
+					it.Attempt = w.ID
+					break
+				}
+			}
+		}
 		if it.Done || it.Attempt == "" {
 			continue
 		}
@@ -195,6 +203,9 @@ func freezeSlot(p *model.StudyPlan, item model.DailyItem, now time.Time) (model.
 	if item.Attempt != "" {
 		return s, true
 	}
+	if item.Parent != "" {
+		return freezePoint(&p.Data, item)
+	}
 	if l := findLesson(&p.Data, item.Target); l != nil {
 		q, repeat, ok := dailyChoice(p, l, item, now.Format(time.DateOnly))
 		if !ok {
@@ -258,6 +269,14 @@ func openSlot(p *model.StudyPlan, s *model.DrillSlot, now time.Time) error {
 		return ErrInvalidInput
 	}
 	w := *s.Subject
+	if w.Focus != "" {
+		if !slices.ContainsFunc(recallQueue(d, now.Format(time.DateOnly)), func(row RecallItem) bool { return row.Target == s.Item.Target && row.Attempt == "" }) {
+			return course.ContentIssue("这一项已更新，请重排未开始部分")
+		}
+		s.Item.Attempt = w.ID
+		addWriting(d, w)
+		return nil
+	}
 	for _, existing := range d.Writings {
 		if existing.Submitted != "" || existing.Focus != "" {
 			continue

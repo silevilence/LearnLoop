@@ -25,7 +25,7 @@ export interface DailyView {
 
 export interface DailyItem {
   key: string
-  kind: WritingKind | 'resume' | 'first' | 'extra' | 'review'
+  kind: WritingKind | 'resume' | 'first' | 'extra' | 'review' | 'rewrite'
   target: string
   part?: number
   title: string

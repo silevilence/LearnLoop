@@ -72,10 +72,10 @@ func remainingWork(d model.StudyData, v StudyView) []Allocation {
 	add := func(id, name string, minutes int) {
 		work = append(work, Allocation{Target: id, Name: name, Minutes: minutes})
 	}
-	for _, n := range v.Path.Items {
-		if r := d.Reviews[n.ID]; r.Due != "" && (d.Goal.ExamDate == "" || r.Due < d.Goal.ExamDate) {
-			add(n.ID, "复习 · "+n.Name, 5)
-			work[len(work)-1].Day = r.Due
+	for _, n := range recallQueue(&d, v.Today) {
+		if d.Goal.ExamDate == "" || n.Due < d.Goal.ExamDate {
+			add(n.Target, "复习 · "+n.Name, 5)
+			work[len(work)-1].Day = n.Due
 		}
 	}
 	slices.SortStableFunc(work, func(a, b Allocation) int { return cmp.Compare(a.Day, b.Day) })

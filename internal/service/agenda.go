@@ -9,6 +9,8 @@ import (
 )
 
 type Step struct {
+	Parent  string `json:"parent,omitempty"`
+	Point   string `json:"point,omitempty"`
 	Item    string `json:"item,omitempty"`
 	Day     string `json:"day,omitempty"`
 	Kind    string `json:"kind"`
@@ -107,6 +109,15 @@ func agenda(d *model.StudyData, now time.Time, history []model.StudyAnswer) *Age
 	if d.Budget.Date == day {
 		a.Spent = d.Budget.Spent
 	}
+	if inProgram(d) {
+		for _, row := range recallQueue(d, day) {
+			if row.Due <= day && !row.Blocked {
+				a.add(row.step(), limit)
+			}
+		}
+		programAgenda(d, a, now, history)
+		return a
+	}
 	due := []string{}
 	for id, r := range d.Reviews {
 		if isDue(r, day) && (d.Open == nil || d.Open.Lesson != id) {
@@ -137,10 +148,7 @@ func agenda(d *model.StudyData, now time.Time, history []model.StudyAnswer) *Age
 			a.add(Step{Kind: "rewrite", Name: w.Title, Attempt: w.ID, Minutes: 5}, limit)
 		}
 	}
-	if inProgram(d) {
-		programAgenda(d, a, now, history)
-		return a
-	}
+
 	addCase := func() {
 		if d.Course != "analyst" {
 			return

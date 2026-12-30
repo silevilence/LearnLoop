@@ -108,6 +108,8 @@ export interface Goal {
   priority: string
 }
 export interface Step {
+  parent?: string
+  point?: string
   item?: string
   day?: string
   kind: 'learn' | 'practice' | 'review' | 'case' | 'rewrite' | 'topic'
@@ -151,7 +153,26 @@ export interface PointReview {
   status: 'passed' | 'missed' | 'pending'
   transfer?: boolean
 }
+export interface RecallItem {
+  target: string
+  name: string
+  due: string
+  strengthen: boolean
+  blocked?: boolean
+  parent?: string
+  point?: string
+  attempt?: string
+}
 export interface Study {
+  recall?: {
+    ready: RecallItem[]
+    week: RecallItem[]
+    next?: string
+    due: number
+    overdue: number
+    deferred: number
+    missing: number
+  }
   points?: {
     items: PointReview[]
     scheduled: number
@@ -313,6 +334,8 @@ export interface Answer {
   date: string
 }
 export interface TodayStudy {
+  parent?: string
+  point?: string
   taskId: string
   title: string
   lesson: string

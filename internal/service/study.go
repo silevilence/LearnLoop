@@ -54,6 +54,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Recall     *RecallBoard                    `json:"recall,omitempty"`
 	Points     *PointBoard                     `json:"points,omitempty"`
 	Forecast   *Forecast                       `json:"forecast,omitempty"`
 	Daily      *DailyView                      `json:"daily,omitempty"`
@@ -109,6 +110,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		v.Scope = &scope
 		v.Topics = analyst.Topics()
 		v.Points = pointBoard(d.Writings, v.Today, v.Topics)
+		v.Recall = recallBoard(&d, now)
 		path := learningPath(&d, scope, v.Topics)
 		v.Path = &path
 		v.Coverage = progressReport(scope, d, append(p.NewAnswers, p.History...), v.Topics)

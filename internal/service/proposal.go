@@ -126,6 +126,13 @@ func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rank
 			choices = append(choices, item)
 		}
 	}
+	if inProgram(&d) {
+		for _, it := range recallQueue(&d, v.Day) {
+			if it.Parent != "" && it.Due <= v.Day {
+				choices = append(choices, it.drill())
+			}
+		}
+	}
 	for _, opt := range v.Subjects {
 		n := rankSubject(d, opt)
 		if opt.Kind == analyst.Essay && n.Attempt == "" && budgetRemaining(d, v.Day) >= n.Minutes {
@@ -160,6 +167,9 @@ func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rank
 				return -1
 			}
 			return 1
+		}
+		if a.rank == 1 {
+			return cmp.Compare(a.Target, b.Target)
 		}
 		return cmp.Compare(a.date, b.date)
 	})

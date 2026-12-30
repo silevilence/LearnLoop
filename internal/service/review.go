@@ -104,6 +104,8 @@ func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
 }
 
 type TodayStudy struct {
+	Parent  string `json:"parent,omitempty"`
+	Point   string `json:"point,omitempty"`
 	TaskID  string `json:"taskId"`
 	Title   string `json:"title"`
 	Lesson  string `json:"lesson"`
@@ -121,16 +123,32 @@ func recommend(p model.StudyPlan, title, day string) TodayStudy {
 		item.Mode, item.Name = "exam", "三科模拟卷"
 		return item
 	}
-	for id, r := range d.Reviews {
-		if !isDue(r, day) || d.Open != nil && d.Open.Lesson == id {
-			continue
+	if inProgram(&d) {
+		for _, n := range recallQueue(&d, day) {
+			if n.Due > day || n.Blocked {
+				continue
+			}
+			item.Count++
+			if item.Mode != "" {
+				continue
+			}
+			st := n.step()
+			item.Lesson, item.Mode, item.Due, item.Name, item.Attempt = st.Lesson, st.Kind, n.Due, st.Name, st.Attempt
+			item.Parent, item.Point = st.Parent, st.Point
 		}
-		item.Count++
-		if item.Due == "" || r.Due < item.Due || r.Due == item.Due && id < item.Lesson {
-			item.Lesson, item.Mode, item.Due = id, "review", r.Due
+	} else {
+		for id, r := range d.Reviews {
+			if !isDue(r, day) || d.Open != nil && d.Open.Lesson == id {
+				continue
+			}
+			item.Count++
+			if item.Due == "" || r.Due < item.Due || r.Due == item.Due && id < item.Lesson {
+				item.Lesson, item.Mode, item.Due = id, "review", r.Due
+			}
 		}
 	}
 	if d.Open != nil {
+		item.Parent, item.Point = "", ""
 		item.Mode, item.Attempt, item.Lesson = "resume", d.Open.ID, d.Open.Lesson
 		if d.Open.Mode == "model" {
 			item.Name, item.Lesson = "图论混合练习", ""
@@ -195,6 +213,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 				continue
 			}
 			first := a.Steps[0]
+			item.Parent, item.Point = first.Parent, first.Point
 			item.Mode, item.Lesson, item.Name, item.Attempt = first.Kind, first.Lesson, first.Name, first.Attempt
 		}
 		if item.Mode != "" && item.Title != "" {

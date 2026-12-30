@@ -1,4 +1,5 @@
 import { PointBoard } from './PointBoard'
+import { RecallBoard } from './RecallBoard'
 import { Link, useSearchParams } from 'react-router-dom'
 import { answerMode, answerOutcome } from '../../utils/answerLabels'
 import { Button } from '../../components/ui/Button'
@@ -6,6 +7,7 @@ import type { StudyActions } from './useStudy'
 
 export function ReviewPanel({ data, busy, send }: StudyActions) {
   const [params, setParams] = useSearchParams()
+  if (data.recall) return <RecallBoard data={data} busy={busy} send={send} />
   const answers = data.history ?? []
   const first = answers.filter((a) => a.mode === 'first' && !a.hinted)
   const reviews = Object.entries(data.reviews ?? {}).filter(([, r]) => r.due)
