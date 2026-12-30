@@ -1,3 +1,4 @@
+import type { MockReport, MockSummary, MockRating } from './mockReport'
 export interface ExamRules {
   version: string
   batch: string
@@ -36,6 +37,8 @@ export interface PaperOption {
   version: string
 }
 export interface Simulation {
+  runs?: MockSummary[]
+  report?: MockReport
   active?: Sitting
   papers?: PaperOption[]
   mode: MockMode
@@ -82,6 +85,9 @@ export interface Sitting {
   vacant?: number
 }
 export type MockCommand =
+  | { action: 'mockReport'; attempt: string }
+  | { action: 'gradeMock'; attempt: string; ratings: MockRating[] }
+  | { action: 'planMock'; attempt: string; confirmed: true }
   | {
       action: 'beginMock'
       kind: MockMode

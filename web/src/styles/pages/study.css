@@ -533,3 +533,16 @@
 .p-study .p-study__options > p {
   grid-column: 1/-1;
 }
+
+.p-study__scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-3);
+}
+.p-study .p-study__figure {
+  overflow-wrap: anywhere;
+}
+.p-study .p-study__actions label {
+  min-width: 0;
+  max-width: 100%;
+}

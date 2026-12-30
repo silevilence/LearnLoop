@@ -1,3 +1,4 @@
+import { MockResults, MockHistory } from './MockResults'
 import { MockSetup } from './MockSetup'
 import { answerOutcome } from '../../utils/answerLabels'
 import { useState } from 'react'
@@ -19,6 +20,8 @@ export function ExamPage(actions: StudyActions) {
   if (data.exam)
     return <ExamForm {...actions} exam={data.exam} key={data.exam.id} />
   const selected = params.get('exam')
+  if (selected && data.simulation?.runs?.some((x) => x.id === selected))
+    return <MockResults key={selected} {...actions} id={selected} />
   const result =
     selected === 'latest'
       ? data.exams?.[0]
@@ -30,6 +33,7 @@ export function ExamPage(actions: StudyActions) {
   }
   return (
     <>
+      <MockHistory data={data} />
       <MockSetup {...actions} />
       {(!data.simulation || data.simulation.mode === 'short') && (
         <section className="c-panel p-study__intro">

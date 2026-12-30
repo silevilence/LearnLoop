@@ -175,6 +175,13 @@ func (p *StudyPath) choose(d *model.StudyData) {
 			return
 		}
 	}
+	focus := mockPriorities(d, p.Items)
+	for _, n := range p.Items {
+		if focus[n.ID] && !n.Done && len(n.Missing) == 0 {
+			p.Next, p.Reason = n.ID, "根据模考失分，先学习这项能力或它的先修课。"
+			return
+		}
+	}
 	if slices.Contains(p.Order, d.Current) || p.lookup("C1-a").Done && !p.lookup("E2-a").Done {
 		for _, id := range p.Order {
 			n := p.lookup(id)

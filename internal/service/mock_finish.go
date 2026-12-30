@@ -32,6 +32,10 @@ func finishSitting(plan *model.StudyPlan, s *model.Sitting, now time.Time, timeo
 	if attempted {
 		plan.CheckIn = &model.CheckIn{ID: s.ID, TaskID: plan.TaskID, CheckInDate: s.Date, Source: model.CheckInSourcePractice}
 	}
+	if time.UnixMilli(s.CaseEnd).In(now.Location()).Format(time.DateOnly) == s.Date {
+		spend(&plan.Data, s.Date, (elapsed(s.Started, s.CaseEnd)+59)/60)
+	}
+	spend(&plan.Data, s.Date, (elapsed(s.EssayStart, s.EssayEnd)+59)/60)
 	program := plan.Data.Program
 	program.Runs = append([]model.Sitting{*s}, program.Runs...)
 	program.Run = nil

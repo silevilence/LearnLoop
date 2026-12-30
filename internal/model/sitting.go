@@ -10,7 +10,28 @@ type MockDraft struct {
 	Picks   []int      `json:"picks,omitempty"`
 }
 
+type MockRating struct {
+	Point string `json:"point"`
+	Score int    `json:"score"`
+	Note  string `json:"note,omitempty"`
+}
+
+type MockLoss struct {
+	Kind   string `json:"kind"`
+	Name   string `json:"name"`
+	Target string `json:"target"`
+	Reason string `json:"reason"`
+	Lost   int    `json:"lost"`
+	Number int    `json:"number"`
+	Point  string `json:"point,omitempty"`
+	Parent string `json:"parent,omitempty"`
+	Day    string `json:"day,omitempty"`
+}
+
 type Sitting struct {
+	Ratings                                                map[string]MockRating
+	Plan                                                   []MockLoss
+	Applied                                                bool
 	EssayStart, EssayEnd                                   int64
 	EssayTimeout                                           bool
 	Date                                                   string

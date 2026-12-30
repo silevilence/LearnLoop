@@ -32,7 +32,12 @@ export function StudyPage() {
 
 function Workspace({ taskId }: { taskId: string }) {
   const { data, error, busy, send, retry } = useStudy(taskId)
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const active = data?.simulation?.active?.id
+  useLayoutEffect(() => {
+    if (active && params.get('exam') !== active)
+      setParams({ exam: active }, { replace: true })
+  }, [active, params, setParams])
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0
   }, [params])

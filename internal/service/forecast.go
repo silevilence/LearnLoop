@@ -59,9 +59,14 @@ func goalChange(old, g *model.Goal) string {
 	return strings.Join(reasons, "、") + "，仅重排余下内容"
 }
 
-func mockBlocks(_ *model.Program) []Allocation {
+func mockBlocks(program *model.Program) []Allocation {
 	var result []Allocation
-	for _, name := range []string{"甲卷", "乙卷"} {
+	for i, name := range []string{"甲卷", "乙卷"} {
+		if program != nil && slices.ContainsFunc(program.Runs, func(r model.Sitting) bool {
+			return r.Sheet.Code == []string{"A", "B"}[i] && !r.CaseAbsent && len(r.Essay.Picks) == 1
+		}) {
+			continue
+		}
 		result = append(result, Allocation{Name: name + " · 综合与案例", Minutes: 240}, Allocation{Name: name + " · 论文", Minutes: 120})
 	}
 	return result
@@ -79,7 +84,18 @@ func remainingWork(d model.StudyData, v StudyView) []Allocation {
 		}
 	}
 	slices.SortStableFunc(work, func(a, b Allocation) int { return cmp.Compare(a.Day, b.Day) })
-	for _, n := range v.Path.Items {
+	nodes := slices.Clone(v.Path.Items)
+	focus := mockPriorities(&d, nodes)
+	slices.SortStableFunc(nodes, func(a, b PathItem) int {
+		if focus[a.ID] == focus[b.ID] {
+			return 0
+		}
+		if focus[a.ID] {
+			return -1
+		}
+		return 1
+	})
+	for _, n := range nodes {
 		if n.Kind != "learn" {
 			continue
 		}

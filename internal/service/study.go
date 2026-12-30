@@ -31,29 +31,30 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
-	Card      *model.MockDraft `json:"card"`
-	Version   string           `json:"version"`
-	Item      string           `json:"item"`
-	Limit     int              `json:"limit"`
-	Confirmed bool             `json:"confirmed"`
-	Paper     *PaperInput      `json:"paper"`
-	Bank      []BankInput      `json:"bank"`
-	Draft     *course.Draft    `json:"draft"`
-	Goal      *model.Goal      `json:"goal"`
-	Minutes   int              `json:"minutes"`
-	Kind      string           `json:"kind"`
-	Texts     []string         `json:"texts"`
-	Point     string           `json:"point"`
-	Mark      string           `json:"mark"`
-	Note      string           `json:"note"`
-	Attempt   string           `json:"attempt"`
-	Choice    *int             `json:"choice"`
-	Action    string           `json:"action"`
-	Revision  int              `json:"revision"`
-	Course    string           `json:"course"`
-	Lesson    string           `json:"lesson"`
-	Step      string           `json:"step"`
-	Params    []int            `json:"params"`
+	Ratings   []model.MockRating `json:"ratings"`
+	Card      *model.MockDraft   `json:"card"`
+	Version   string             `json:"version"`
+	Item      string             `json:"item"`
+	Limit     int                `json:"limit"`
+	Confirmed bool               `json:"confirmed"`
+	Paper     *PaperInput        `json:"paper"`
+	Bank      []BankInput        `json:"bank"`
+	Draft     *course.Draft      `json:"draft"`
+	Goal      *model.Goal        `json:"goal"`
+	Minutes   int                `json:"minutes"`
+	Kind      string             `json:"kind"`
+	Texts     []string           `json:"texts"`
+	Point     string             `json:"point"`
+	Mark      string             `json:"mark"`
+	Note      string             `json:"note"`
+	Attempt   string             `json:"attempt"`
+	Choice    *int               `json:"choice"`
+	Action    string             `json:"action"`
+	Revision  int                `json:"revision"`
+	Course    string             `json:"course"`
+	Lesson    string             `json:"lesson"`
+	Step      string             `json:"step"`
+	Params    []int              `json:"params"`
 }
 type StudyView struct {
 	Simulation *SimulationView                 `json:"simulation,omitempty"`
@@ -120,6 +121,9 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		scope := analyst.PublicScope()
 		v.Scope = &scope
 		v.Simulation = simulationOptions(&d)
+		for i := range d.Program.Runs {
+			v.Simulation.Runs = append(v.Simulation.Runs, scoreSitting(&p, &d.Program.Runs[i]).MockSummary)
+		}
 		v.Topics = analyst.Topics()
 		v.Points = pointBoard(d.Writings, v.Today, v.Topics)
 		v.Recall = recallBoard(&d, now)
@@ -172,6 +176,9 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if err := s.settle(ctx, &plan, now); err != nil {
 		return StudyView{}, err
 	}
+	if c.Action == "mockReport" || repeatedPlan(&plan, c) {
+		return s.viewReport(task, plan, c.Attempt, now)
+	}
 	if c.Action == "collect" {
 		return s.studyView(task, plan, now), nil
 	}
@@ -208,11 +215,17 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 			if readErr != nil {
 				return StudyView{}, fmt.Errorf("read concurrent submission: %w", readErr)
 			}
+			if repeatedPlan(&latest, c) {
+				return s.viewReport(task, latest, c.Attempt, now)
+			}
 			if replayed(latest, c, now) {
 				return s.studyView(task, latest, now), nil
 			}
 		}
 		return StudyView{}, fmt.Errorf("persist workspace: %w", err)
+	}
+	if c.Action == "gradeMock" || c.Action == "planMock" {
+		return s.viewReport(task, plan, c.Attempt, now)
 	}
 	return s.studyView(task, plan, now), nil
 }
@@ -243,6 +256,8 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 		return advanceSitting(p, s, c, now)
 	}
 	switch c.Action {
+	case "gradeMock", "planMock":
+		return markSitting(p, c, now)
 	case "beginMock":
 		return beginMock(d, c, now)
 	case "openStep":

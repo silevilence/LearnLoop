@@ -8,6 +8,8 @@ import (
 )
 
 type SimulationView struct {
+	Runs      []MockSummary     `json:"runs,omitempty"`
+	Report    *MockReport       `json:"report,omitempty"`
 	Active    *SittingView      `json:"active,omitempty"`
 	Papers    []PaperOption     `json:"papers"`
 	Mode      string            `json:"mode"`
