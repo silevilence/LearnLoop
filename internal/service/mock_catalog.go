@@ -29,7 +29,7 @@ func paperOptions(d *model.StudyData, r model.ExamRules) []PaperOption {
 		seen[s.Key] = true
 	}
 	for _, p := range papers {
-		opt := PaperOption{Code: p.Code, Name: p.Name, Version: p.Version, Ready: approved}
+		opt := PaperOption{Code: p.Code, Name: p.Name, Version: p.Version, Ready: approved && len(analyst.CheckChoices(p)) == 0 && len(analyst.CheckWritings(p)) == 0}
 		for _, section := range [][]model.ExamItem{p.Choices, p.Cases, p.Essays} {
 			for _, it := range section {
 				if it.Choice == nil && it.Work == nil {
