@@ -149,3 +149,23 @@ func expireTimedWork(p *model.StudyPlan, now time.Time) bool {
 	}
 	return expireWritings(p, now)
 }
+
+type StudyTimer struct {
+	TaskID    string `json:"taskId"`
+	Writing   string `json:"writing"`
+	Deadline  int64  `json:"deadline"`
+	ServerNow int64  `json:"serverNow"`
+}
+
+func (s *StudyService) Timers(ctx context.Context) ([]StudyTimer, error) {
+	now := s.now().UnixMilli()
+	rows, err := s.repo.StudyTimers(ctx, now)
+	if err != nil {
+		return nil, fmt.Errorf("study timers: %w", err)
+	}
+	items := make([]StudyTimer, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, StudyTimer{TaskID: row.TaskID, Writing: row.TimerWriting, Deadline: row.TimerDeadline, ServerNow: now})
+	}
+	return items, nil
+}

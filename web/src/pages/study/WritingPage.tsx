@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Countdown } from './Countdown'
 import { SourcePanel, WritingTools } from './WritingTools'
 import { useTimedSave } from './useTimedSave'
@@ -117,6 +118,9 @@ function WritingEditor({ w, busy, send, data }: Props) {
     w.items.map((item, i) => sessionStorage.getItem(key + i) ?? item.text),
   )
   const [confirm, setConfirm] = useState(false)
+  useConfirmShortcut(!busy && !confirm && texts.every((v) => v.trim()), () =>
+    setConfirm(true),
+  )
   const dirty = texts.some((v, i) => w.items[i].text !== v)
   const sync = useTimedSave(
     Boolean(w.deadline) && dirty,
@@ -173,8 +177,8 @@ function WritingEditor({ w, busy, send, data }: Props) {
           <small>{texts[i].length} / 16000 字符</small>
         </label>
       ))}
-      <div className="p-study__actions">
-        <Button disabled={busy} onClick={() => void save(false)}>
+      <div className="p-study__actions p-study__submit">
+        <Button loading={busy} onClick={() => void save(false)}>
           保存草稿
         </Button>
         <Button

@@ -82,7 +82,7 @@ export function DataFlow({ context: d, options, focus, onSave, busy }: Props) {
           )}
           {onSave && (
             <div>
-              <Button disabled={busy} onClick={() => onSave([])}>
+              <Button loading={busy} onClick={() => onSave([])}>
                 保存实验位置
               </Button>
             </div>

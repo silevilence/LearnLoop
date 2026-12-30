@@ -38,6 +38,8 @@ func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) (*http.Serve
 		studyService := service.NewStudyService(learningRepository)
 		studyService.ConfigureAI(cfg.AI)
 		registerStudyRoutes(api, studyService, logger)
+	} else {
+		api.GET("/study/timers", func(c *gin.Context) { success(c, []service.StudyTimer{}) })
 	}
 	registerPracticeRoutes(api, service.NewPracticeService(learningRepository, cfg.Storage.UploadDir))
 

@@ -11,6 +11,7 @@ import (
 )
 
 type StudyRepository interface {
+	StudyTimers(context.Context, int64) ([]model.StudyPlan, error)
 	ActiveStudyPlans(context.Context) ([]model.StudyPlan, error)
 	ListTasks(context.Context) ([]model.StudyTask, error)
 	GetTask(context.Context, string) (model.StudyTask, error)

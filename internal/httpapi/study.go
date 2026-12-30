@@ -29,6 +29,14 @@ func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *
 		success(c, v)
 	}
 	api.GET("/tasks/:taskID/study", handle)
+	api.GET("/study/timers", func(c *gin.Context) {
+		items, err := s.Timers(c.Request.Context())
+		if err != nil {
+			studyError(c, logger, err)
+			return
+		}
+		success(c, items)
+	})
 	api.GET("/study/today", func(c *gin.Context) {
 		items, err := s.Today(c.Request.Context())
 		if err != nil {

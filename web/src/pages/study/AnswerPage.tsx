@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Answer, Study } from '../../api/study'
 import { Button } from '../../components/ui/Button'
@@ -64,6 +65,7 @@ function AnswerForm({
     Number(sessionStorage.getItem(draft) ?? -1),
   )
   const [confirm, setConfirm] = useState(false)
+  useConfirmShortcut(!busy && !confirm && choice >= 0, () => setConfirm(true))
   async function submit() {
     const result = await send({ action: 'submit', attempt: q.id, choice })
     if (result) sessionStorage.removeItem(draft)
@@ -101,7 +103,7 @@ function AnswerForm({
         ))}
       </fieldset>
       {q.hint && <p className="p-study__insight">{q.hint}</p>}
-      <div className="p-study__actions">
+      <div className="p-study__actions p-study__submit">
         <Button
           variant="primary"
           disabled={busy || choice < 0}

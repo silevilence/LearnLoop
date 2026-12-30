@@ -215,7 +215,14 @@ export interface TodayStudy {
   count: number
   due?: string
 }
+export interface StudyTimer {
+  taskId: string
+  writing: string
+  deadline: number
+  serverNow: number
+}
 export const studyApi = {
+  timers: () => request<StudyTimer[]>('/study/timers'),
   assist: (
     task: string,
     input: { source: string; text: string; target: 'lesson' | 'variants' },

@@ -93,6 +93,7 @@ small {
 }
 .c-top-nav__inner {
   min-height: 72px;
+  flex-wrap: wrap;
   gap: clamp(24px, 5vw, 76px);
 }
 .c-wordmark {

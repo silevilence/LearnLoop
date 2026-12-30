@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Exam, ExamResult, PaperInput, Writing } from '../../api/study'
 import { Button } from '../../components/ui/Button'
@@ -92,6 +93,7 @@ function ExamForm({ exam, ...actions }: StudyActions & { exam: Exam }) {
   const [paper, setPaper] = useState(saved)
   const [part, setPart] = useState(0)
   const [confirm, setConfirm] = useState(false)
+  useConfirmShortcut(!busy && !confirm, () => setConfirm(true))
   const [finishing, setFinishing] = useState(false)
   const raw = JSON.stringify(paper)
   const sync = useTimedSave(raw !== JSON.stringify(saved), busy, raw, () =>
@@ -189,10 +191,10 @@ function ExamForm({ exam, ...actions }: StudyActions & { exam: Exam }) {
           ))}
         </section>
       )}
-      <div className="c-panel p-study__actions">
+      <div className="c-panel p-study__actions p-study__submit">
         {part < 2 && <Button onClick={() => setPart(part + 1)}>下一科</Button>}
         <Button
-          disabled={busy}
+          loading={busy}
           onClick={() =>
             void send(
               { action: 'saveExam', attempt: exam.id, paper },

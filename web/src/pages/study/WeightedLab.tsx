@@ -142,7 +142,7 @@ export function WeightedLab({
       </div>
       {onSave && (
         <div>
-          <Button disabled={busy} onClick={() => onSave(weights)}>
+          <Button loading={busy} onClick={() => onSave(weights)}>
             保存实验位置
           </Button>
         </div>

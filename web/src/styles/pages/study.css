@@ -82,7 +82,7 @@
   margin: auto;
   overflow: visible;
   text-anchor: middle;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   font-weight: 600;
 }
 .p-study__graph text {
@@ -149,12 +149,12 @@
 .p-study__cargo .is-sent {
   background: var(--color-primary);
 }
-@media (max-width: 540px) {
+@media (max-width: 779px) {
   .p-study__figure {
     padding: var(--space-2);
   }
   .p-study__graph {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
   }
 }
 
@@ -235,7 +235,7 @@
   gap: var(--space-1);
 }
 .p-study__edge strong {
-  font-size: 1.6rem;
+  font-size: var(--font-size-display);
   line-height: 1;
 }
 .p-study__edge.is-active,
@@ -245,7 +245,7 @@
   font-weight: 700;
   text-decoration: underline;
 }
-@media (max-width: 680px) {
+@media (max-width: 779px) {
   .p-study__dataflow {
     grid-template-columns: 1fr;
   }
@@ -323,4 +323,18 @@
   min-width: 0;
   border: 0;
   padding: 0;
+}
+
+@media (max-width: 779px) {
+  .p-study__submit {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    background: var(--color-surface);
+    padding-block: var(--space-3);
+    box-shadow: var(--shadow-md);
+  }
+  .p-study__submit .c-button {
+    min-width: 0;
+  }
 }

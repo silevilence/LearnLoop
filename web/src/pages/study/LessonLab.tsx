@@ -62,7 +62,7 @@ export function LessonLab({
                 ))}
               </div>
               <div>
-                <Button disabled={busy} onClick={() => save([])}>
+                <Button loading={busy} onClick={() => save([])}>
                   保存学习位置
                 </Button>
               </div>

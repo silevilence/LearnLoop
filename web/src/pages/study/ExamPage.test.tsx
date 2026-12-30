@@ -54,6 +54,10 @@ it('切换科目保留选择，整卷确认才提交', async () => {
     target: { value: '项目' },
   })
   expect(screen.queryByText(/解析/)).not.toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
+  expect(screen.getByRole('dialog')).toBeVisible()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(screen.getByText('整卷交卷'))
   expect(send).not.toHaveBeenCalled()
   await act(async () => {

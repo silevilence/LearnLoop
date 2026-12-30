@@ -172,8 +172,8 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
           <div className="p-study__actions">
             <Button
               variant="primary"
+              loading={busy}
               disabled={
-                busy ||
                 goal.weekdays.length === 0 ||
                 !Number.isInteger(goal.minutes) ||
                 goal.minutes < 5 ||

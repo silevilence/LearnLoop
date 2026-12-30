@@ -110,7 +110,7 @@ export function FlowLab({ params, saved, focus, onSave, busy }: LabProps) {
       <div className="p-study__actions">
         <Button onClick={() => setExit(initial)}>复位</Button>
         {onSave && (
-          <Button disabled={busy} onClick={() => onSave(current)}>
+          <Button loading={busy} onClick={() => onSave(current)}>
             保存实验位置
           </Button>
         )}

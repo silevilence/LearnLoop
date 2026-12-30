@@ -61,3 +61,28 @@ func TestStudyDiagnostic(t *testing.T) {
 	tr.submit(0)
 	tr.reject(StudyCommand{Action: "skip", Lesson: "route"})
 }
+
+func TestStudyTimers(t *testing.T) {
+	tr := newTrial(t)
+	ctx := context.Background()
+	w := tr.do(StudyCommand{Action: "startWriting", Kind: "essay", Minutes: 20}).Writings[0]
+	timers, err := tr.s.Timers(ctx)
+	if err != nil || len(timers) != 1 || timers[0].Writing != w.ID || timers[0].Deadline != w.Deadline {
+		t.Fatal("cannot return to essay", err)
+	}
+	tr.do(StudyCommand{Action: "handIn", Attempt: w.ID, Texts: []string{"正文"}})
+	timers, err = tr.s.Timers(ctx)
+	if err != nil || len(timers) != 0 {
+		t.Fatal("finished timer shown")
+	}
+	tr.do(StudyCommand{Action: "startExam", Minutes: 60})
+	timers, err = tr.s.Timers(ctx)
+	if err != nil || len(timers) != 1 || timers[0].Writing != "" {
+		t.Fatal("no exam timer")
+	}
+	tr.advance(1)
+	timers, err = tr.s.Timers(ctx)
+	if err != nil || len(timers) != 0 {
+		t.Fatal("expired timer shown")
+	}
+}

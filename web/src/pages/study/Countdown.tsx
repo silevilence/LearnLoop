@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { useDeadline } from '../../hooks/useDeadline'
 import { Button } from '../../components/ui/Button'
 import type { StudyActions } from './useStudy'
 
@@ -8,25 +9,8 @@ export function Countdown({
   busy,
   send,
 }: { deadline: number } & StudyActions) {
-  const server = data.serverNow ?? 0
-  const [remaining, setRemaining] = useState(
-    Math.ceil((deadline - server) / 1000),
-  )
+  const remaining = useDeadline(deadline, data.serverNow ?? 0)
   const sent = useRef(false)
-  useEffect(() => {
-    const started = Date.now()
-    function tick() {
-      setRemaining(
-        Math.max(
-          0,
-          Math.ceil((deadline - server - (Date.now() - started)) / 1000),
-        ),
-      )
-    }
-    tick()
-    const timer = window.setInterval(tick, 500)
-    return () => window.clearInterval(timer)
-  }, [deadline, server])
   useEffect(() => {
     if (remaining <= 0 && !busy && !sent.current) {
       sent.current = true

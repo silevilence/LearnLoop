@@ -10,6 +10,21 @@ it('课程不可用时旧待办和打卡仍然可用，单独重试课程', asyn
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url.endsWith('study/timers'))
+        return {
+          ok: true,
+          json: async () => ({
+            code: 0,
+            data: [
+              {
+                deadline: 120000,
+                serverNow: 60000,
+                taskId: 't',
+                writing: 'essay',
+              },
+            ],
+          }),
+        }
       if (url.endsWith('study/today') && failure) throw new TypeError('offline')
       const data = url.endsWith('tasks')
         ? [
@@ -53,6 +68,10 @@ it('课程不可用时旧待办和打卡仍然可用，单独重试课程', asyn
   expect(await screen.findByText(/互动课程暂时加载失败/)).toBeVisible()
   expect(screen.getByText('原有填表')).toBeVisible()
   expect(screen.getByText('今日打卡')).toBeVisible()
+  expect(screen.getByRole('link', { name: /限时全文/ })).toHaveAttribute(
+    'href',
+    '/tasks/t/study?writing=essay',
+  )
   failure = false
   fireEvent.click(screen.getByText('重试'))
   expect(await screen.findByRole('link', { name: '去复测' })).toHaveAttribute(

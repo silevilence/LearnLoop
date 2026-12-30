@@ -152,16 +152,17 @@ describe('App', () => {
   })
 
   it('shows empty dashboard state and can dismiss a loading error', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({ code: 1, message: '看板加载失败', data: [] }),
-      })
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ code: 0, message: 'ok', data: [] }),
-      })
+    const fetchMock = vi.fn(async (url: string) => {
+      const failed = url.endsWith('/tasks')
+      return {
+        ok: !failed,
+        json: async () => ({
+          code: failed ? 1 : 0,
+          message: failed ? '看板加载失败' : 'ok',
+          data: [],
+        }),
+      }
+    })
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('看板加载失败')

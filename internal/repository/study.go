@@ -27,12 +27,23 @@ func (r *GormLearningRepository) Study(ctx context.Context, id string) (model.St
 }
 
 func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.StudyPlan) error {
+	plan.TimerDeadline, plan.TimerWriting = 0, ""
+	if exam := plan.Data.Exam; exam != nil {
+		plan.TimerDeadline = exam.Deadline
+	} else {
+		for _, w := range plan.Data.Writings {
+			if w.Deadline > 0 && w.Submitted == "" {
+				plan.TimerDeadline, plan.TimerWriting = w.Deadline, w.ID
+				break
+			}
+		}
+	}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var result *gorm.DB
 		if plan.Revision == 1 {
 			result = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&plan)
 		} else {
-			result = tx.Where("task_id = ? AND revision = ?", plan.TaskID, plan.Revision-1).Select("Revision", "Data").Updates(&plan)
+			result = tx.Where("task_id = ? AND revision = ?", plan.TaskID, plan.Revision-1).Select("Revision", "Data", "TimerDeadline", "TimerWriting").Updates(&plan)
 		}
 		if result.Error != nil {
 			return fmt.Errorf("save study: %w", result.Error)
@@ -71,4 +82,15 @@ func (r *GormLearningRepository) ActiveStudyPlans(ctx context.Context) ([]model.
 		return nil, fmt.Errorf("list active courses: %w", err)
 	}
 	return plans, nil
+}
+
+func (r *GormLearningRepository) StudyTimers(ctx context.Context, now int64) ([]model.StudyPlan, error) {
+	var active []model.StudyPlan
+	db := r.db.WithContext(ctx)
+	tasks := db.Model(&model.StudyTask{}).Select("id").Where("status = ?", model.TaskStatusInProgress)
+	err := db.Select("task_id", "timer_deadline", "timer_writing").Where("timer_deadline > ? AND task_id IN (?)", now, tasks).Order("timer_deadline").Find(&active).Error
+	if err != nil {
+		return nil, fmt.Errorf("list study timers: %w", err)
+	}
+	return active, nil
 }

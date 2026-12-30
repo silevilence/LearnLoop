@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from './ui/Icon'
+import { StudyTimerLink } from './study/StudyTimerLink'
 import { runLink, useElapsed, usePendingPractices } from './practice/useTodos'
 export function AppShell() {
   const state = usePendingPractices()
@@ -7,7 +8,7 @@ export function AppShell() {
     (todo) => todo.instance.timerStatus === 'running',
   )
   const elapsed = useElapsed(active?.instance)
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
   return (
     <div className="app-shell">
       <header className="c-top-nav">
@@ -47,6 +48,7 @@ export function AppShell() {
               设置
             </NavLink>
           </nav>
+          <StudyTimerLink key={key} />
           {active && (
             <Link to={runLink(active)} className="c-timer-link">
               <Icon name="clock" />
