@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { studyApi, type StudyTimer } from '../../api/study'
+import { studyApi } from '../../api/study'
+import { type StudyTimer } from '../../types/study'
 import { useDeadline } from '../../hooks/useDeadline'
 import { Icon } from '../ui/Icon'
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { studyApi, type TodayStudy } from '../../api/study'
+import { studyApi } from '../../api/study'
+import { type TodayStudy } from '../../types/study'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 
 function itemLink(item: TodayStudy) {

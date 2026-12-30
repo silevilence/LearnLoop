@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthorPage } from './AuthorPage'
-import { sampleStudy } from './fixtures'
+import { sampleStudy } from '../../test/studyFixtures'
 
 afterEach(() => sessionStorage.clear())
 it('建课可增删题目，核对后才提交', () => {

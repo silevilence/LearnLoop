@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { Study } from '../../api/study'
+import type { Study } from '../../types/study'
 
 const areas: [string, string[], string?][] = [
   ['计算机组成与系统', []],

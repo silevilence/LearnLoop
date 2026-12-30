@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Writing } from '../../api/study'
+import type { Writing } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { NotePicker } from './NotePicker'
 import type { StudyActions } from './useStudy'

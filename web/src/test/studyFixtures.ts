@@ -1,4 +1,4 @@
-import type { Study, Lesson, Solved, Answer } from '../../api/study'
+import type { Study, Lesson, Solved, Answer } from '../types/study'
 
 export const sampleQuestion: Solved = {
   id: 'q',

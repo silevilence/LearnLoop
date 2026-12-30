@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import type { StudyActions } from './useStudy'
-import type { Answer } from '../../api/study'
+import type { Answer } from '../../types/study'
 import { Experiment } from './Experiment'
 
 function mistake(a: Answer) {

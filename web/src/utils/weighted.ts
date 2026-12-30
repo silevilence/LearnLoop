@@ -1,4 +1,4 @@
-import type { Point } from './Network'
+import type { Point } from '../types/study'
 export const POINTS: Record<string, Point> = {
   S: [23, 81],
   A: [134, 25],

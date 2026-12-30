@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ImportPage } from './ImportPage'
-import { sampleStudy } from './fixtures'
+import { sampleStudy } from '../../test/studyFixtures'
 
 it('格式错误时不调用导入，编辑后必须重新预览', async () => {
   const first = {

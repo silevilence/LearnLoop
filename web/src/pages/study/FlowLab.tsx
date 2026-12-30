@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Network } from './Network'
-import { POINTS } from './weighted'
+import { POINTS } from '../../utils/weighted'
 const EDGES = ['SA', 'AM', 'SB', 'BM', 'MT']
 export function FlowDiagram({
   params,

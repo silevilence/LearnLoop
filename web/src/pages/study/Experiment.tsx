@@ -1,6 +1,6 @@
 import { FlowDiagram, FlowLab, type LabProps } from './FlowLab'
 import { WeightedDiagram, WeightedLab } from './WeightedLab'
-import type { Question } from '../../api/study'
+import type { Question } from '../../types/study'
 import { DataFlow } from './DataFlow'
 
 interface Props {
@@ -8,36 +8,47 @@ interface Props {
   question: Question
   focus?: string
 }
-export function Diagram({ kind, question, focus }: Props) {
-  if (kind === 'dfd' && question.dfd)
-    return <DataFlow context={question.dfd} focus={focus} />
+type ExperimentProps = Props & Omit<LabProps, 'params'>
+
+function renderExperiment(
+  { kind, question, ...props }: ExperimentProps,
+  interactive: boolean,
+) {
   const params = question.params
-  if (!params) return null
-  const props = { params, highlight: focus?.split(',') }
-  if (kind === 'flow') return <FlowDiagram {...props} />
-  if (kind === 'route' || kind === 'tree')
-    return <WeightedDiagram kind={kind} {...props} />
-  return null
+  const highlight = props.focus?.split(',')
+  switch (kind) {
+    case 'dfd':
+      return question.dfd ? (
+        <DataFlow
+          context={question.dfd}
+          options={interactive ? question.options : undefined}
+          focus={props.focus}
+          onSave={props.onSave}
+          busy={props.busy}
+        />
+      ) : null
+    case 'flow':
+      if (!params) return null
+      return interactive ? (
+        <FlowLab params={params} {...props} />
+      ) : (
+        <FlowDiagram params={params} highlight={highlight} />
+      )
+    case 'route':
+    case 'tree':
+      if (!params) return null
+      return interactive ? (
+        <WeightedLab params={params} kind={kind} {...props} />
+      ) : (
+        <WeightedDiagram kind={kind} params={params} highlight={highlight} />
+      )
+    default:
+      return null
+  }
 }
-export function Experiment({
-  kind,
-  question,
-  ...props
-}: Props & Omit<LabProps, 'params'>) {
-  if (kind === 'dfd' && question.dfd)
-    return (
-      <DataFlow
-        context={question.dfd}
-        options={question.options}
-        focus={props.focus}
-        onSave={props.onSave}
-        busy={props.busy}
-      />
-    )
-  const params = question.params
-  if (!params) return null
-  if (kind === 'flow') return <FlowLab params={params} {...props} />
-  if (kind === 'route' || kind === 'tree')
-    return <WeightedLab params={params} kind={kind} {...props} />
-  return null
+export function Diagram(props: Props) {
+  return renderExperiment(props, false)
+}
+export function Experiment(props: ExperimentProps) {
+  return renderExperiment(props, true)
 }

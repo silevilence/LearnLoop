@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { WritingPage } from './WritingPage'
-import { sampleStudy } from './fixtures'
-import type { Writing } from '../../api/study'
+import { sampleStudy } from '../../test/studyFixtures'
+import type { Writing } from '../../types/study'
 
 const draft: Writing = {
   id: 'w',

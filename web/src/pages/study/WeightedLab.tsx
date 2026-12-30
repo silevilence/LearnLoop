@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Network } from './Network'
 import type { LabProps } from './FlowLab'
-import { edges, routes, trees, POINTS } from './weighted'
+import { edges, routes, trees, POINTS } from '../../utils/weighted'
 
 export function WeightedDiagram({
   kind,

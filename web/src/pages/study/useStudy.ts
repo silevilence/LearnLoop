@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { studyApi, type Command, type Study } from '../../api/study'
+import { studyApi } from '../../api/study'
+import { type Command, type Study } from '../../types/study'
 import { useToast } from '../../components/ui/useToast'
 
 export type StudyActions = {

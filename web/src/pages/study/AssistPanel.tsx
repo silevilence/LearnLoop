@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { studyApi, type Draft, type Study } from '../../api/study'
+import { studyApi } from '../../api/study'
+import { type Draft, type Study } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { NotePicker } from './NotePicker'
 

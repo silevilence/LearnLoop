@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Answer } from '../../api/study'
+import type { Answer } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import type { StudyActions } from './useStudy'
 

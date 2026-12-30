@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ExamPage } from './ExamPage'
-import { sampleStudy } from './fixtures'
-import type { Writing, Exam } from '../../api/study'
+import { sampleStudy } from '../../test/studyFixtures'
+import type { Writing, Exam } from '../../types/study'
 
 const mock: Writing = {
   id: 'c',

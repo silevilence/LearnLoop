@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Draft, DraftQuestion } from '../../api/study'
+import type { Draft, DraftQuestion } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { AssistPanel } from './AssistPanel'

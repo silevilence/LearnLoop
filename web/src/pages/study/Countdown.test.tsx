@@ -6,8 +6,8 @@ import {
   renderHook,
 } from '@testing-library/react'
 import { Countdown } from './Countdown'
-import { sampleStudy } from './fixtures'
-import { useTimedSave } from './useTimedSave'
+import { sampleStudy } from '../../test/studyFixtures'
+import { useTimedSave } from '../../hooks/useTimedSave'
 
 beforeEach(() => {
   vi.useFakeTimers()

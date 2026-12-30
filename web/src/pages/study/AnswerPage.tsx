@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Answer, Study } from '../../api/study'
+import type { Answer, Study } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'

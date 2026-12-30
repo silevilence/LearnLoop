@@ -1,5 +1,5 @@
-import type { Answer } from '../../api/study'
-import { retention } from './retention'
+import type { Answer } from '../../types/study'
+import { retention } from '../../utils/retention'
 
 function attempt(
   lesson: string,

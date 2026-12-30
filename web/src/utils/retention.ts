@@ -1,4 +1,4 @@
-import type { Answer } from '../../api/study'
+import type { Answer } from '../types/study'
 
 function nextDate(day: string) {
   const date = new Date(day + 'T00:00:00Z')

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import type { Lesson } from '../../api/study'
+import type { Lesson } from '../../types/study'
 
 export function LessonImage({ lesson }: { lesson: Lesson }) {
   const [show, setShow] = useState(false)

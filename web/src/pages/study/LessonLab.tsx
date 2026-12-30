@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import type { Lesson } from '../../api/study'
+import type { Lesson } from '../../types/study'
 import type { StudyActions } from './useStudy'
 import { Diagram, Experiment } from './Experiment'
 

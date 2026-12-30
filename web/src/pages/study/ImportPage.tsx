@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { BankRow } from '../../api/study'
+import type { BankRow } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import type { StudyActions } from './useStudy'
 

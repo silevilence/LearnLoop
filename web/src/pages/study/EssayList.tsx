@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { WritingKind } from '../../api/study'
+import type { WritingKind } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { WritingHistory } from './WritingPage'
 import type { StudyActions } from './useStudy'

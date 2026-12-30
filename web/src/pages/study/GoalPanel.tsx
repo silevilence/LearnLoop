@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
-import type { Goal, Step } from '../../api/study'
+import type { Goal, Step } from '../../types/study'
 import type { StudyActions } from './useStudy'
 
 const days = ['日', '一', '二', '三', '四', '五', '六']

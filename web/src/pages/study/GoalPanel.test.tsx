@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { sampleStudy } from './fixtures'
+import { sampleStudy } from '../../test/studyFixtures'
 import { GoalPanel } from './GoalPanel'
 
 it('显示预算与顺延项，能将案例提前并选择短测考点', () => {

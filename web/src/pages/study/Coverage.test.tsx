@@ -1,7 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { Coverage } from './Coverage'
-import { sampleStudy, sampleLesson, sampleAnswer } from './fixtures'
+import {
+  sampleStudy,
+  sampleLesson,
+  sampleAnswer,
+} from '../../test/studyFixtures'
 it('区分未收录主题、已学待练、待复测，能查版本和来源', () => {
   const lesson = {
     ...sampleLesson,

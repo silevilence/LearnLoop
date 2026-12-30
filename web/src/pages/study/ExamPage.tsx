@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Exam, ExamResult, PaperInput, Writing } from '../../api/study'
+import type { Exam, ExamResult, PaperInput, Writing } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Countdown } from './Countdown'
 import { Diagram } from './Experiment'
 import type { StudyActions } from './useStudy'
-import { useTimedSave } from './useTimedSave'
+import { useTimedSave } from '../../hooks/useTimedSave'
 
 export function ExamPage(actions: StudyActions) {
   const { data, busy, send } = actions

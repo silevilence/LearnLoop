@@ -1,4 +1,4 @@
-export type Point = [number, number]
+import type { Point } from '../../types/study'
 interface Props {
   nodes: Record<string, Point>
   edges: string[]

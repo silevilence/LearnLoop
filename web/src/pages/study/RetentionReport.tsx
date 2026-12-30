@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import type { Answer, Study } from '../../api/study'
-import { retention } from './retention'
+import type { Answer, Study } from '../../types/study'
+import { retention } from '../../utils/retention'
 
 function RecordLink({ label, answer }: { label: string; answer?: Answer }) {
   if (!answer) return <span>{label}</span>

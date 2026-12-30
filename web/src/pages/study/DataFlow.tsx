@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FlowContext } from '../../api/study'
+import type { FlowContext } from '../../types/study'
 import { Button } from '../../components/ui/Button'
 
 interface Props {
