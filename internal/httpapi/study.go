@@ -1,0 +1,45 @@
+package httpapi
+
+import (
+	"errors"
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+	"learnloop/internal/repository"
+	"learnloop/internal/service"
+	"log/slog"
+	"net/http"
+)
+
+func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *slog.Logger) {
+	handle := func(c *gin.Context) {
+		var cmd service.StudyCommand
+		if c.Request.Method == http.MethodPost {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4<<20)
+			if err := c.ShouldBindJSON(&cmd); err != nil || cmd.Action == "" {
+				c.JSON(400, response{Code: 4100, Message: "请检查学习内容后重试"})
+				return
+			}
+		}
+		v, err := s.Workspace(c.Request.Context(), c.Param("taskID"), cmd)
+		if err != nil {
+			studyError(c, logger, err)
+			return
+		}
+		success(c, v)
+	}
+	api.GET("/tasks/:taskID/study", handle)
+	api.POST("/tasks/:taskID/study", handle)
+}
+func studyError(c *gin.Context, logger *slog.Logger, err error) {
+	switch {
+	case errors.Is(err, repository.ErrStudyConflict):
+		c.JSON(409, response{Code: 4101, Message: "学习记录已变化，请刷新后重试"})
+	case errors.Is(err, service.ErrInvalidInput):
+		c.JSON(400, response{Code: 4102, Message: "请检查所选课程、题目和答案"})
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		c.JSON(404, response{Code: 4103, Message: "学习任务不存在"})
+	default:
+		logger.ErrorContext(c.Request.Context(), "study request failed", "error", err, "request_id", c.Writer.Header().Get("X-Request-ID"))
+		c.JSON(500, response{Code: 5100, Message: "学习记录暂时不可用，请重试"})
+	}
+}

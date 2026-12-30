@@ -1,0 +1,77 @@
+.p-study {
+  max-width: 940px;
+  margin: auto;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.p-study nav,
+.p-study__row,
+.p-study__actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.p-study nav,
+.p-study__link,
+.p-study__row h2 button:hover {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.p-study__stack,
+.p-study__intro,
+.p-study__row > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+.p-study__row > div {
+  flex: 1 1 270px;
+  gap: var(--space-1);
+}
+.p-study__row h2 button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  text-align: left;
+  border: 0;
+  padding: 0;
+}
+.p-study__intro {
+  background: var(--color-hero);
+  border-color: var(--color-line);
+  justify-items: start;
+}
+.p-study__intro small,
+.p-study__row small {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.p-study p {
+  color: var(--color-ink-2);
+  font-size: var(--font-size-md);
+  white-space: pre-wrap;
+  line-height: 1.75;
+}
+.p-study .c-button {
+  white-space: normal;
+}
+.p-study__actions {
+  justify-content: flex-start;
+}
+@media (max-width: 779px) {
+  .p-study button,
+  .p-study a {
+    min-height: 44px;
+  }
+  .p-study a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .p-study__actions > .c-button {
+    flex: auto;
+  }
+}

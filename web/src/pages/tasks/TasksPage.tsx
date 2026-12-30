@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   learningApi,
   Material,
@@ -464,6 +464,12 @@ export function TasksPage() {
                     </button>
                   </div>
                 </header>
+                <Link
+                  className="c-button c-button--start"
+                  to={'/tasks/' + selectedTask.id + '/study'}
+                >
+                  <Icon name="book" size={16} /> 互动学习与错题复习
+                </Link>
                 <TaskPractices key={selectedTask.id} taskId={selectedTask.id} />
                 <div className="p-section-heading">
                   <h2>
@@ -894,7 +900,7 @@ function MaterialsSkeleton() {
 }
 function confirmDescription(target: ConfirmTarget) {
   if (target.kind === 'task')
-    return `将删除「${target.task.title}」及其练习、教材和笔记，此操作无法撤销。`
+    return `将删除「${target.task.title}」及其练习、教材和笔记，以及课程进度、答卷和复习记录。此操作无法撤销。`
   if (target.kind === 'material')
     return `将删除教材「${target.material.title}」及其全部笔记，此操作无法撤销。`
   return `将删除笔记「${target.note.title}」，此操作无法撤销。`

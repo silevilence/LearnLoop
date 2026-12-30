@@ -1,0 +1,133 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"learnloop/internal/course"
+	"learnloop/internal/model"
+	"learnloop/internal/repository"
+	"time"
+)
+
+type StudyRepository interface {
+	GetTask(context.Context, string) (model.StudyTask, error)
+	Study(context.Context, string) (model.StudyPlan, error)
+	SaveStudy(context.Context, model.StudyPlan) error
+}
+type StudyService struct {
+	repo StudyRepository
+	now  func() time.Time
+}
+
+func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
+
+type StudyCommand struct {
+	Action   string `json:"action"`
+	Revision int    `json:"revision"`
+	Course   string `json:"course"`
+	Lesson   string `json:"lesson"`
+	Step     string `json:"step"`
+	Params   []int  `json:"params"`
+}
+type StudyView struct {
+	TaskID   string                          `json:"taskId"`
+	Title    string                          `json:"title"`
+	Revision int                             `json:"revision"`
+	Course   string                          `json:"course"`
+	Lessons  []course.Lesson                 `json:"lessons"`
+	Progress map[string]model.LessonProgress `json:"progress"`
+	Current  string                          `json:"current"`
+	Today    string                          `json:"today"`
+}
+
+func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
+	d := p.Data
+	v := StudyView{TaskID: task.ID, Title: task.Title, Revision: p.Revision, Course: d.Course, Progress: d.Progress, Current: d.Current, Today: now.Format(time.DateOnly), Lessons: []course.Lesson{}}
+	for _, lesson := range d.Lessons {
+		lesson.Questions = nil
+		v.Lessons = append(v.Lessons, lesson)
+	}
+	return v
+}
+func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand) (StudyView, error) {
+	task, err := s.repo.GetTask(ctx, id)
+	if err != nil {
+		return StudyView{}, fmt.Errorf("study task: %w", err)
+	}
+	plan, err := s.repo.Study(ctx, id)
+	if err != nil {
+		return StudyView{}, fmt.Errorf("study record: %w", err)
+	}
+	now := s.now()
+	if c.Action == "" || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
+		return studyView(task, plan, now), nil
+	}
+	if plan.Revision != c.Revision {
+		return StudyView{}, repository.ErrStudyConflict
+	}
+	if err := s.apply(&plan, c); err != nil {
+		return StudyView{}, fmt.Errorf("study action: %w", err)
+	}
+	plan.Revision++
+	if err := s.repo.SaveStudy(ctx, plan); err != nil {
+		return StudyView{}, fmt.Errorf("persist workspace: %w", err)
+	}
+	return studyView(task, plan, now), nil
+}
+func findLesson(d *model.StudyData, id string) *course.Lesson {
+	for i := range d.Lessons {
+		if d.Lessons[i].ID == id {
+			return &d.Lessons[i]
+		}
+	}
+	return nil
+}
+
+func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand) error {
+	d := &p.Data
+	if c.Action == "enroll" {
+		if p.Revision != 0 || c.Course != "analyst" {
+			return ErrInvalidInput
+		}
+		d.Course = c.Course
+		d.Lessons = course.Analyst()
+		d.Progress = make(map[string]model.LessonProgress)
+		for _, l := range d.Lessons {
+			if err := course.Validate(l); err != nil {
+				return fmt.Errorf("built-in lesson: %w", err)
+			}
+		}
+		return nil
+	}
+	l := findLesson(d, c.Lesson)
+	if l == nil {
+		return ErrInvalidInput
+	}
+	switch c.Action {
+	case "read", "position":
+		progress := d.Progress[l.ID]
+		if c.Action == "read" {
+			progress.Read = true
+		} else {
+			if c.Step != "intro" && c.Step != "lab" {
+				return ErrInvalidInput
+			}
+			if len(c.Params) > 0 {
+				if len(c.Params) != len(l.Warmup.Params) {
+					return ErrInvalidInput
+				}
+				for _, n := range c.Params {
+					if n < 1 || n > 12 {
+						return ErrInvalidInput
+					}
+				}
+			}
+			progress.Step, progress.Params = c.Step, c.Params
+		}
+		d.Current = l.ID
+		d.Progress[l.ID] = progress
+		return nil
+	default:
+		return ErrInvalidInput
+	}
+}

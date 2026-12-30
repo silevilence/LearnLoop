@@ -24,5 +24,5 @@ func Migrate(db *gorm.DB) error {
 	); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
 	}
-	return nil
+	return migrateStudyV1(db)
 }

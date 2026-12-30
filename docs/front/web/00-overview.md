@@ -32,6 +32,7 @@
 #/                         首页看板
 #/tasks                    任务列表（?new=1 打开新建表单）
 #/tasks/:taskId            任务工作区
+#/tasks/:taskId/study      互动学习（?lesson=小节编号 进入课程）
 #/practices/:id            练习详情
 #/practice/:id/run         练习会话（全屏专注态）
 #/settings                 设置
