@@ -29,10 +29,11 @@ type StudyData struct {
 
 // Each lesson tests one skill. Changing the wording does not create a new due item.
 type Review struct {
-	Due          string `json:"due"`
-	Last         string `json:"last"`
-	Streak       int    `json:"streak"`
-	NeedsVariant bool   `json:"needsVariant"`
+	Excluded     []string `json:"excluded,omitempty"`
+	Due          string   `json:"due"`
+	Last         string   `json:"last"`
+	Streak       int      `json:"streak"`
+	NeedsVariant bool     `json:"needsVariant"`
 }
 
 // StudyAnswer freezes both the question and the marking rule at opening time.

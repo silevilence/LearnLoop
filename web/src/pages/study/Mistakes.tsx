@@ -7,7 +7,7 @@ import type { Answer } from '../../api/study'
 import { Experiment } from './Experiment'
 
 function mistake(a: Answer) {
-  return !a.correct && !a.hinted && a.mode !== 'correction'
+  return a.choice >= 0 && !a.correct && !a.hinted && a.mode !== 'correction'
 }
 
 export function Mistakes({ data }: StudyActions) {

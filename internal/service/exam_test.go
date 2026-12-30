@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -49,7 +50,14 @@ func TestStudyExamDeadline(t *testing.T) {
 	tr := newTrial(t)
 	tr.do(StudyCommand{Action: "startExam", Minutes: 1})
 	tr.day = tr.day.Add(61 * time.Second)
+	today, err := tr.s.Today(context.Background())
+	if err != nil || len(today) == 0 || today[0].Mode == "exam" {
+		t.Error("expired exam recommended")
+	}
 	v := tr.do(StudyCommand{Action: "collect"})
+	if len(v.Reviews) != 0 {
+		t.Error("unanswered items counted as mistakes")
+	}
 	if v.Exam != nil || len(v.Exams) != 1 || !v.Exams[0].Timeout || v.Exams[0].Unanswered != 6 {
 		t.Fatal("expiry")
 	}

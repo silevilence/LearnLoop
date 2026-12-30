@@ -32,6 +32,9 @@ func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
 	v.Repeat = a.Repeat
 	v.Diagnostic = a.Diagnostic
 	v.DFD = q.DFD
+	if a.Mode == "model" {
+		v.Lesson = ""
+	}
 	if a.Hinted {
 		v.Hint = q.Hint
 	}
@@ -55,6 +58,8 @@ func openAnswer(p *model.StudyPlan, l *course.Lesson, q course.Question, mode st
 	}
 	return &model.StudyAnswer{ID: uuid.NewString(), TaskID: p.TaskID, Lesson: l.ID, Kind: kind, Version: l.Version, Question: q, Mode: mode}
 }
+func independentFirst(a model.StudyAnswer) bool { return a.Mode == "first" && !a.Hinted }
+
 func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	a := d.Open
@@ -65,7 +70,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		}
 		mode := "first"
 		for _, prev := range p.History {
-			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" && prev.Mode != "model" && prev.Mode != "exam" {
+			if prev.Lesson == lesson.ID && independentFirst(prev) {
 				mode = "extra"
 				break
 			}
@@ -103,7 +108,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	a.Date = now.Format(time.DateOnly)
 	a.Sequence = p.Revision + 1
 	updateReview(d, *a, now)
-	if !a.Hinted && a.Mode != "model" && a.Mode != "correction" {
+	if independentFirst(*a) {
 		progress := d.Progress[a.Lesson]
 		progress.Practiced = true
 		d.Progress[a.Lesson] = progress
@@ -118,7 +123,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 func revisit(p *model.StudyPlan, c StudyCommand) error {
 	d := &p.Data
 	for _, a := range p.History {
-		if a.ID != c.Attempt || a.Correct || a.Mode == "correction" || a.Hinted {
+		if a.ID != c.Attempt || a.Correct || a.Choice < 0 || a.Mode == "correction" || a.Hinted {
 			continue
 		}
 		if c.Action == "note" {

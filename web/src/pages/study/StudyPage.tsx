@@ -211,7 +211,9 @@ function CourseList({ data, busy, send }: StudyActions) {
           {data.history.map((a) => (
             <p key={a.id}>
               <Link className="p-study__link" to={'?answer=' + a.id}>
-                {a.date} · {a.correct ? '答对' : '答错'} · {a.question.prompt}
+                {a.date} ·{' '}
+                {a.choice < 0 ? '未作答' : a.correct ? '答对' : '答错'} ·{' '}
+                {a.question.prompt}
               </Link>
             </p>
           ))}

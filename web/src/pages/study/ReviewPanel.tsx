@@ -16,7 +16,10 @@ export function ReviewPanel({ data, busy, send }: StudyActions) {
   const first = answers.filter((a) => a.mode === 'first' && !a.hinted)
   const reviews = Object.entries(data.reviews ?? {}).filter(([, r]) => r.due)
   const due = reviews
-    .filter(([, r]) => !r.needsVariant && r.due <= data.today)
+    .filter(
+      ([id, r]) =>
+        !r.needsVariant && r.due <= data.today && data.open?.lesson !== id,
+    )
     .sort(
       ([a], [b]) =>
         Number(params.get('review') === b) - Number(params.get('review') === a),

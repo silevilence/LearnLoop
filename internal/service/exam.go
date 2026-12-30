@@ -1,6 +1,8 @@
 package service
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -105,8 +107,8 @@ func gradeExam(plan *model.StudyPlan, now time.Time, timeout bool) {
 			result.Unanswered++
 		} else {
 			attempted = true
+			updateReview(d, a, now)
 		}
-		updateReview(d, a, now)
 		plan.NewAnswers = append(plan.NewAnswers, a)
 		result.Objectives = append(result.Objectives, a.ID)
 	}
@@ -124,6 +126,20 @@ func gradeExam(plan *model.StudyPlan, now time.Time, timeout bool) {
 	}
 	d.Exams = append([]model.ExamResult{result}, d.Exams...)
 	d.Exam = nil
+}
+
+func (s *StudyService) settle(ctx context.Context, p *model.StudyPlan, now time.Time) error {
+	if !expireTimedWork(p, now) {
+		return nil
+	}
+	p.Revision++
+	if err := s.repo.SaveStudy(ctx, *p); err != nil {
+		return fmt.Errorf("save expired work: %w", err)
+	}
+	p.CheckIn = nil
+	p.History = append(p.NewAnswers, p.History...)
+	p.NewAnswers = nil
+	return nil
 }
 
 func expireTimedWork(p *model.StudyPlan, now time.Time) bool {

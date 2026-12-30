@@ -111,14 +111,8 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 		return StudyView{}, fmt.Errorf("study record: %w", err)
 	}
 	now := s.now()
-	if expireTimedWork(&plan, now) {
-		plan.Revision++
-		if err := s.repo.SaveStudy(ctx, plan); err != nil {
-			return StudyView{}, fmt.Errorf("save expired writing: %w", err)
-		}
-		plan.CheckIn = nil
-		plan.History = append(plan.NewAnswers, plan.History...)
-		plan.NewAnswers = nil
+	if err := s.settle(ctx, &plan, now); err != nil {
+		return StudyView{}, err
 	}
 	if c.Action == "collect" {
 		return s.studyView(task, plan, now), nil

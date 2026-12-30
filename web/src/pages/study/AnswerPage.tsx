@@ -160,9 +160,19 @@ function AnswerResult({
         {q.options[q.answer]}
       </p>
       <div className="p-study__insight">
-        <b>{q.feedback[a.choice] ?? q.hint}</b>
+        <b>{q.feedback[a.choice] ?? '未作答，先看解题思路。'}</b>
         <p>{q.explanation}</p>
       </div>
+      <details>
+        <summary>查看提示与各选项解析</summary>
+        <p>提示 · {q.hint}</p>
+        {q.options.map((opt, i) => (
+          <p key={opt}>
+            {opt} · {q.feedback[i]}
+            {i === q.answer ? '（正确）' : ''}
+          </p>
+        ))}
+      </details>
       {actions.data.reviews?.[a.lesson] && (
         <p>
           {actions.data.reviews[a.lesson].needsVariant

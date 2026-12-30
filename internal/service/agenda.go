@@ -50,7 +50,7 @@ func setGoal(p *model.StudyPlan, g *model.Goal) error {
 		}
 	}
 	for _, a := range p.History {
-		if a.Hinted || a.Mode == "model" || a.Mode == "correction" {
+		if !independentFirst(a) {
 			continue
 		}
 		l := d.Progress[a.Lesson]
@@ -92,7 +92,7 @@ func agenda(d *model.StudyData, now time.Time) *Agenda {
 	}
 	due := []string{}
 	for id, r := range d.Reviews {
-		if isDue(r, day) {
+		if isDue(r, day) && (d.Open == nil || d.Open.Lesson != id) {
 			due = append(due, id)
 		}
 	}

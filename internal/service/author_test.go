@@ -106,3 +106,18 @@ func TestStudyBankPreviewAndApply(t *testing.T) {
 		t.Fatal("imported question not available")
 	}
 }
+
+func TestStudyHintCannotRecycle(t *testing.T) {
+	tr := newTrial(t)
+	lesson := tr.do(StudyCommand{Action: "publish", Draft: authorSample(), Confirmed: true}).Current
+	tr.do(StudyCommand{Action: "open", Lesson: lesson})
+	tr.submit(1)
+	tr.advance(1)
+	q := tr.do(StudyCommand{Action: "review", Lesson: lesson}).Open
+	tr.do(StudyCommand{Action: "hint", Attempt: q.ID})
+	tr.submit(1)
+	if !tr.state.Reviews[lesson].NeedsVariant {
+		t.Error("hinted question can be repeated as independent")
+	}
+	tr.reject(StudyCommand{Action: "review", Lesson: lesson})
+}

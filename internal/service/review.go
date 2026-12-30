@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -19,6 +20,10 @@ func correctionOnly(l *course.Lesson, q course.Question) bool {
 	return q.Correction || l.ID == "flow" && q.ID == "B"
 }
 
+func allowedVariant(r model.Review, q course.Question) bool {
+	return q.ID != r.Last && !slices.Contains(r.Excluded, q.ID)
+}
+
 // Pick unseen examples first. A reminder never repeats the last tested example.
 func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Question, bool, bool) {
 	seen := make(map[string]int)
@@ -30,7 +35,7 @@ func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Que
 	var oldest course.Question
 	rank := 0
 	for _, q := range l.Questions {
-		if correctionOnly(l, q) || mode == "review" && q.ID == p.Data.Reviews[l.ID].Last {
+		if correctionOnly(l, q) || mode == "review" && !allowedVariant(p.Data.Reviews[l.ID], q) {
 			continue
 		}
 		if seen[q.ID] == 0 {
@@ -45,29 +50,30 @@ func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Que
 }
 
 func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
-	if a.Hinted || a.Mode == "correction" {
-		return
-	}
 	r := d.Reviews[a.Lesson]
-	if !a.Correct {
-		r = model.Review{Due: now.AddDate(0, 0, 1).Format(time.DateOnly), Last: a.Question.ID, NeedsVariant: true}
-		if l := findLesson(d, a.Lesson); l != nil {
-			for _, q := range l.Questions {
-				if q.ID != r.Last && !correctionOnly(l, q) {
-					r.NeedsVariant = false
-					break
-				}
-			}
+	switch {
+	case a.Hinted || a.Mode == "correction":
+		if !isDue(r, a.Date) || !allowedVariant(r, a.Question) {
+			return
 		}
-	} else if a.Mode == "review" && isDue(r, a.Date) && r.Last != a.Question.ID {
+		r.Excluded = append(r.Excluded, a.Question.ID)
+	case !a.Correct:
+		r = model.Review{Due: now.AddDate(0, 0, 1).Format(time.DateOnly), Last: a.Question.ID}
+	case a.Mode == "review" && isDue(r, a.Date) && allowedVariant(r, a.Question):
 		r.Streak++
 		r.Last = a.Question.ID
+		r.Excluded = nil
 		r.Due = ""
 		if r.Streak < 2 {
 			r.Due = now.AddDate(0, 0, 3).Format(time.DateOnly)
 		}
-	} else {
+	case (a.Mode == "extra" || a.Mode == "first") && isDue(r, a.Date) && allowedVariant(r, a.Question):
+		r.Excluded = append(r.Excluded, a.Question.ID)
+	default:
 		return
+	}
+	if l := findLesson(d, a.Lesson); r.Due != "" && l != nil {
+		r.NeedsVariant = !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return !correctionOnly(l, q) && allowedVariant(r, q) })
 	}
 	if d.Reviews == nil {
 		d.Reviews = map[string]model.Review{}
@@ -94,7 +100,7 @@ func recommend(p model.StudyPlan, title, day string) TodayStudy {
 		return item
 	}
 	for id, r := range d.Reviews {
-		if !isDue(r, day) {
+		if !isDue(r, day) || d.Open != nil && d.Open.Lesson == id {
 			continue
 		}
 		item.Count++
@@ -104,6 +110,10 @@ func recommend(p model.StudyPlan, title, day string) TodayStudy {
 	}
 	if d.Open != nil {
 		item.Mode, item.Attempt, item.Lesson = "resume", d.Open.ID, d.Open.Lesson
+		if d.Open.Mode == "model" {
+			item.Name, item.Lesson = "图论混合练习", ""
+			return item
+		}
 	} else if item.Mode == "" {
 		if d.Current != "" && !d.Progress[d.Current].Read && !d.Progress[d.Current].Skipped {
 			item.Mode, item.Lesson = "learn", d.Current
@@ -143,6 +153,9 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 	now := s.now()
 	day := now.Format(time.DateOnly)
 	for _, p := range plans {
+		if err := s.settle(ctx, &p, now); err != nil {
+			return nil, err
+		}
 		item := recommend(p, titles[p.TaskID], day)
 		if a := agenda(&p.Data, now); a != nil && item.Mode != "resume" && item.Mode != "exam" {
 			if len(a.Steps) == 0 {

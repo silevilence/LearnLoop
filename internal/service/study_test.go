@@ -153,7 +153,7 @@ func TestStudyTodayAndDeferrals(t *testing.T) {
 	check("review", 1, "2026-12-29")
 	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
 	tr.do(StudyCommand{Action: "hint", Attempt: tr.state.Open.ID})
-	check("resume", 1, "2026-12-29")
+	check("resume", 0, "")
 	tr.submit(0)
 	check("review", 1, "2026-12-29")
 	task, err := tr.repo.GetTask(ctx, tr.task)
@@ -235,9 +235,16 @@ func TestStudyMixedModels(t *testing.T) {
 		if q.Kind != "model" || len(q.Options) != 3 {
 			t.Fatal("not a model choice")
 		}
-		answer := map[string]int{"flow": 0, "route": 1, "tree": 2}[q.Lesson]
-		tr.submit((answer + 1) % 3)
-		groups[q.Lesson] = true
+		today, err := tr.s.Today(context.Background())
+		if err != nil || len(today) != 1 || today[0].Name != "图论混合练习" || today[0].Lesson != "" || q.Lesson != "" {
+			t.Fatal("revealed the model")
+		}
+		plan, err := tr.repo.Study(context.Background(), tr.task)
+		if err != nil {
+			t.Fatal(err)
+		}
+		answer := tr.submit((plan.Data.Open.Question.Answer + 1) % 3)
+		groups[answer.Lesson] = true
 	}
 	if len(groups) != 3 || len(tr.state.Reviews) != 3 {
 		t.Fatal("missing mixed group")
@@ -249,6 +256,9 @@ func TestStudyMixedModels(t *testing.T) {
 			t.Fatal("model mistake cannot return to the corresponding lesson")
 		}
 		tr.submit(0)
+	}
+	if tr.do(StudyCommand{Action: "open", Lesson: "tree"}).Open.Mode != "first" {
+		t.Fatal("missing first independent lesson attempt")
 	}
 }
 
