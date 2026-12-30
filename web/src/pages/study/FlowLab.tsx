@@ -1,14 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { Network, type Point } from './Network'
-
-const POINTS: Record<string, Point> = {
-  S: [23, 81],
-  A: [134, 25],
-  B: [134, 137],
-  M: [245, 81],
-  T: [357, 81],
-}
+import { Network } from './Network'
+import { POINTS } from './weighted'
 const EDGES = ['SA', 'AM', 'SB', 'BM', 'MT']
 export function FlowDiagram({
   params,
@@ -47,7 +40,7 @@ export function FlowDiagram({
     </div>
   )
 }
-interface LabProps {
+export interface LabProps {
   params: number[]
   saved?: number[]
   focus?: string

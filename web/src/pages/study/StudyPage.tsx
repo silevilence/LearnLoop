@@ -86,6 +86,16 @@ function CourseList({ data, busy, send }: StudyActions) {
           错题本
         </Link>
         <p>按已收录的小节统计，学完后可以继续做题。</p>
+        {data.available?.length && (
+          <Button
+            loading={busy}
+            onClick={() =>
+              void send({ action: 'upgrade' }, '新课程已加入，原有记录已保留')
+            }
+          >
+            添加新课 · {data.available.join('、')}
+          </Button>
+        )}
         {data.open && (
           <Button
             variant="primary"

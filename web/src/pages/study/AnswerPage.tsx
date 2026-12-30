@@ -4,7 +4,7 @@ import type { Answer, Study } from '../../api/study'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { FlowDiagram } from './FlowLab'
+import { Diagram } from './Experiment'
 import { Revisit } from './Mistakes'
 import type { StudyActions } from './useStudy'
 
@@ -67,7 +67,7 @@ function AnswerForm({
         {q.repeat ? '旧题重练 · ' : ''}单选
       </small>
       <h1>{q.prompt}</h1>
-      {q.kind === 'flow' && q.params && <FlowDiagram params={q.params} />}
+      <Diagram kind={q.kind} question={q} />
       <fieldset className="p-study__options">
         <legend>选择一个答案</legend>
         {q.options.map((o, i) => (
@@ -138,12 +138,7 @@ function AnswerResult({
       </small>
       <h1>{a.correct ? '答对了' : '再想一想'}</h1>
       <h2>{q.prompt}</h2>
-      {a.kind === 'flow' && q.params && (
-        <FlowDiagram
-          params={q.params}
-          highlight={q.focus[a.choice].split(',')}
-        />
-      )}
+      <Diagram kind={a.kind} question={q} focus={q.focus?.[a.choice]} />
       <p>
         你的答案 {q.options[a.choice]} · 正确答案 {q.options[q.answer]}
       </p>

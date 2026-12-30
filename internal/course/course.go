@@ -31,7 +31,7 @@ type Question struct {
 	Focus       []string `json:"focus"`
 }
 
-func Analyst() []Lesson { return []Lesson{flowLesson()} }
+func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson()} }
 func Validate(l Lesson) error {
 	if l.ID == "" || l.Title == "" || l.Version < 1 || l.Source == "" || len(l.Questions) == 0 {
 		return fmt.Errorf("课程信息不完整")
@@ -50,13 +50,13 @@ func Validate(l Lesson) error {
 			}
 			choices[opt] = true
 		}
-		if l.Kind == "flow" {
-			if len(q.Params) != 5 {
-				return fmt.Errorf("题目 %s 需要五段容量", q.ID)
+		if count := map[string]int{"flow": 5, "route": 6}[l.Kind]; count > 0 {
+			if len(q.Params) != count {
+				return fmt.Errorf("题目 %s 需要 %d 个参数", q.ID, count)
 			}
 			for _, n := range q.Params {
 				if n < 1 || n > 12 {
-					return fmt.Errorf("容量应在 1 至 12 之间")
+					return fmt.Errorf("线路数值应在 1 至 12 之间")
 				}
 			}
 		}

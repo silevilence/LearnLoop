@@ -30,6 +30,7 @@ export interface Progress {
   params?: number[]
 }
 export interface Study {
+  available?: string[]
   reviews?: Record<
     string,
     { due: string; last: string; streak: number; needsVariant: boolean }
@@ -52,6 +53,7 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'upgrade' }
   | { action: 'note'; attempt: string; note: string }
   | { action: 'correct'; attempt: string }
   | { action: 'open' | 'review'; lesson: string }

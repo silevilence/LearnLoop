@@ -196,3 +196,33 @@ func TestStudyFirstPassOrNoVariation(t *testing.T) {
 		t.Fatal("must request a new variant")
 	}
 }
+
+func TestStudyUpgradeInPlace(t *testing.T) {
+	tr := newTrial(t)
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	a := tr.submit(3)
+	ctx := context.Background()
+	old, err := tr.repo.Study(ctx, tr.task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.Data.Lessons = old.Data.Lessons[:1]
+	old.Revision++
+	if err := tr.repo.SaveStudy(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if len(tr.do(StudyCommand{}).Available) == 0 {
+		t.Fatal("not offered new courses")
+	}
+	tr.do(StudyCommand{Action: "upgrade"})
+	if len(tr.state.Lessons) < 2 || len(tr.state.Available) > 0 || tr.state.History[0].ID != a.ID || tr.state.Reviews["flow"].Due != "2026-12-29" {
+		t.Fatal("lost old progress")
+	}
+	tr.do(StudyCommand{Action: "open", Lesson: "route"})
+	tr.submit(3)
+	tr.advance(1)
+	tr.do(StudyCommand{Action: "review", Lesson: "route"})
+	if tr.submit(1).Question.ID != "C" || tr.state.Reviews["route"].Streak != 1 || tr.state.Reviews["flow"].Streak != 0 {
+		t.Fatal("route review not independent")
+	}
+}

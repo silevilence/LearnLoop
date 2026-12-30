@@ -35,18 +35,19 @@ type StudyCommand struct {
 	Params   []int  `json:"params"`
 }
 type StudyView struct {
-	Reviews  map[string]model.Review         `json:"reviews"`
-	Notes    map[string]string               `json:"notes"`
-	History  []model.StudyAnswer             `json:"history"`
-	Open     *OpenQuestion                   `json:"open,omitempty"`
-	TaskID   string                          `json:"taskId"`
-	Title    string                          `json:"title"`
-	Revision int                             `json:"revision"`
-	Course   string                          `json:"course"`
-	Lessons  []course.Lesson                 `json:"lessons"`
-	Progress map[string]model.LessonProgress `json:"progress"`
-	Current  string                          `json:"current"`
-	Today    string                          `json:"today"`
+	Available []string                        `json:"available,omitempty"`
+	Reviews   map[string]model.Review         `json:"reviews"`
+	Notes     map[string]string               `json:"notes"`
+	History   []model.StudyAnswer             `json:"history"`
+	Open      *OpenQuestion                   `json:"open,omitempty"`
+	TaskID    string                          `json:"taskId"`
+	Title     string                          `json:"title"`
+	Revision  int                             `json:"revision"`
+	Course    string                          `json:"course"`
+	Lessons   []course.Lesson                 `json:"lessons"`
+	Progress  map[string]model.LessonProgress `json:"progress"`
+	Current   string                          `json:"current"`
+	Today     string                          `json:"today"`
 }
 
 func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
@@ -57,6 +58,9 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		v.Lessons = append(v.Lessons, lesson)
 	}
 	v.Open = publicQuestion(d.Open)
+	for _, l := range additions(&d) {
+		v.Available = append(v.Available, l.Title)
+	}
 	v.Notes = d.Notes
 	v.Reviews = d.Reviews
 	v.History = append(p.NewAnswers, p.History...)
@@ -102,8 +106,24 @@ func findLesson(d *model.StudyData, id string) *course.Lesson {
 	return nil
 }
 
+func additions(d *model.StudyData) []course.Lesson {
+	var extra []course.Lesson
+	if d.Course == "analyst" {
+		for _, l := range course.Analyst() {
+			if findLesson(d, l.ID) == nil {
+				extra = append(extra, l)
+			}
+		}
+	}
+	return extra
+}
+
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
+	if c.Action == "upgrade" && d.Course == "analyst" {
+		d.Lessons = append(d.Lessons, additions(d)...)
+		return nil
+	}
 	if c.Action == "enroll" {
 		if p.Revision != 0 || c.Course != "analyst" {
 			return ErrInvalidInput

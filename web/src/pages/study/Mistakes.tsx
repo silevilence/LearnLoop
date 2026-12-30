@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import type { StudyActions } from './useStudy'
 import type { Answer } from '../../api/study'
-import { FlowLab } from './FlowLab'
+import { Experiment } from './Experiment'
 
 function mistake(a: Answer) {
   return !a.correct && !a.hinted && a.mode !== 'correction'
@@ -104,7 +104,7 @@ export function Revisit({
   return (
     <>
       <div className="p-study__actions">
-        {a.kind === 'flow' && (
+        {q.params && (
           <Button onClick={() => setLab(!lab)}>
             {lab ? '收起实验' : '回到原图'}
           </Button>
@@ -123,7 +123,7 @@ export function Revisit({
         </Link>
       </div>
       {lab && q.params && (
-        <FlowLab params={q.params} focus={q.focus[a.choice]} />
+        <Experiment kind={a.kind} question={q} focus={q.focus[a.choice]} />
       )}
       <label>
         我的错因
