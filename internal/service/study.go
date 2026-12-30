@@ -24,17 +24,22 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
-	Note     string `json:"note"`
-	Attempt  string `json:"attempt"`
-	Choice   *int   `json:"choice"`
-	Action   string `json:"action"`
-	Revision int    `json:"revision"`
-	Course   string `json:"course"`
-	Lesson   string `json:"lesson"`
-	Step     string `json:"step"`
-	Params   []int  `json:"params"`
+	Kind     string   `json:"kind"`
+	Texts    []string `json:"texts"`
+	Point    string   `json:"point"`
+	Mark     string   `json:"mark"`
+	Note     string   `json:"note"`
+	Attempt  string   `json:"attempt"`
+	Choice   *int     `json:"choice"`
+	Action   string   `json:"action"`
+	Revision int      `json:"revision"`
+	Course   string   `json:"course"`
+	Lesson   string   `json:"lesson"`
+	Step     string   `json:"step"`
+	Params   []int    `json:"params"`
 }
 type StudyView struct {
+	Writings  []model.Writing                 `json:"writings,omitempty"`
 	Available []string                        `json:"available,omitempty"`
 	Reviews   map[string]model.Review         `json:"reviews"`
 	Notes     map[string]string               `json:"notes"`
@@ -62,6 +67,7 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		v.Available = append(v.Available, l.Title)
 	}
 	v.Notes = d.Notes
+	v.Writings = publicWritings(d.Writings)
 	v.Reviews = d.Reviews
 	v.History = append(p.NewAnswers, p.History...)
 	if v.History == nil {
@@ -120,6 +126,10 @@ func additions(d *model.StudyData) []course.Lesson {
 
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
+	switch c.Action {
+	case "startWriting", "saveWriting", "handIn", "rate", "rewrite":
+		return handleWriting(p, c, now)
+	}
 	if c.Action == "upgrade" && d.Course == "analyst" {
 		d.Lessons = append(d.Lessons, additions(d)...)
 		return nil

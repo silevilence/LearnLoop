@@ -1,0 +1,245 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { Writing, Mark, RubricPoint } from '../../api/study'
+import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { EmptyState } from '../../components/ui/EmptyState'
+import type { StudyActions } from './useStudy'
+
+function status(w: Writing) {
+  if (!w.submitted) return '待作答'
+  const points = w.items.flatMap((i) => i.points ?? [])
+  const pending = points.filter((p) => !p.mark).length
+  const missed = points.filter((p) => p.mark === 'missed').length
+  return (
+    w.submitted +
+    ' · ' +
+    (pending ? pending + ' 项待核对' : '已核对') +
+    ' · ' +
+    missed +
+    ' 项遗漏'
+  )
+}
+export function WritingList({ data, busy, send }: StudyActions) {
+  const [, setParams] = useSearchParams()
+  const all = (data.writings ?? []).filter((w) => w.kind === 'case')
+  const draft = all.find((w) => !w.submitted && !w.parent)
+  async function begin() {
+    const w =
+      draft ??
+      (await send({ action: 'startWriting', kind: 'case' }))?.writings?.[0]
+    if (w) setParams({ writing: w.id })
+  }
+  return (
+    <>
+      <section className="c-panel p-study__intro">
+        <small>案例分析 · 两个小问</small>
+        <h1>配送网络扩容</h1>
+        <p>
+          判断瓶颈，提出两种备选方案。提交后对照参考点逐项核对，遗漏的内容可以单独练。
+        </p>
+        <Button variant="primary" loading={busy} onClick={() => void begin()}>
+          {draft ? '继续案例' : '开始案例'}
+        </Button>
+      </section>
+      <WritingHistory all={all} />
+    </>
+  )
+}
+export function WritingHistory({ all }: { all: Writing[] }) {
+  if (!all.length)
+    return (
+      <EmptyState
+        title="还没有作答"
+        message="保存的草稿、答卷和复练任务会出现在这里。"
+      />
+    )
+  return (
+    <section className="c-panel p-study__stack">
+      <h2>作答与复练</h2>
+      {all.map((w) => (
+        <div key={w.id} className="p-study__row">
+          <div>
+            <strong>
+              {w.parent ? '复练 · ' : ''}
+              {w.title}
+            </strong>
+            <small>{status(w)}</small>
+          </div>
+          <Link className="c-button" to={'?writing=' + w.id}>
+            {w.submitted ? '查看与核对' : '继续作答'}
+          </Link>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
+  const w = actions.data.writings?.find((v) => v.id === id)
+  if (!w) return <EmptyState title="未找到答卷" message="请返回学习路线。" />
+  return (
+    <>
+      <section className="c-panel p-study__intro">
+        <Link to="?train=case" className="p-study__link">
+          案例分析 · 作答与复练
+        </Link>
+        <h1>{w.title}</h1>
+        <small>
+          原创练习 · 第 {w.version} 版 · {status(w)}
+        </small>
+        <p>{w.brief}</p>
+        {w.parent && (
+          <Link className="p-study__link" to={'?writing=' + w.parent}>
+            对照原答
+          </Link>
+        )}
+      </section>
+      {w.submitted ? (
+        <ReviewWriting {...actions} w={w} />
+      ) : (
+        <WritingEditor {...actions} w={w} />
+      )}
+    </>
+  )
+}
+
+type Props = StudyActions & { w: Writing }
+function WritingEditor({ w, busy, send }: Props) {
+  const key = 'writing-' + w.id + '-'
+  const [texts, setTexts] = useState(() =>
+    w.items.map((item, i) => sessionStorage.getItem(key + i) ?? item.text),
+  )
+  const [confirm, setConfirm] = useState(false)
+  async function save(handIn: boolean) {
+    const result = await send(
+      { action: handIn ? 'handIn' : 'saveWriting', attempt: w.id, texts },
+      handIn ? '已提交，可以逐项核对' : '草稿已保存',
+    )
+    if (result) texts.forEach((_, i) => sessionStorage.removeItem(key + i))
+    if (handIn) setConfirm(false)
+  }
+  return (
+    <section className="c-panel p-study__stack">
+      {w.items.map((item, i) => (
+        <label className="p-study__stack" key={i}>
+          <strong>
+            {i + 1}. {item.prompt}
+          </strong>
+          <textarea
+            disabled={busy}
+            rows={6}
+            value={texts[i]}
+            maxLength={16000}
+            onChange={(e) => {
+              const v = e.target.value
+              setTexts(texts.map((t, k) => (i === k ? v : t)))
+              sessionStorage.setItem(key + i, v)
+            }}
+          />
+        </label>
+      ))}
+      <div className="p-study__actions">
+        <Button disabled={busy} onClick={() => void save(false)}>
+          保存草稿
+        </Button>
+        <Button
+          variant="primary"
+          disabled={busy || texts.some((t) => !t.trim())}
+          onClick={() => setConfirm(true)}
+        >
+          提交并核对
+        </Button>
+      </div>
+      <small>
+        各项填写后可提交。当前标签页会临时保留输入，跨设备继续请先保存草稿。
+      </small>
+      {confirm && (
+        <ConfirmDialog
+          title="提交答卷？"
+          description="提交后会保存原文，展示自评参考点。原答不能修改，可另做复练。"
+          actionLabel="确认提交"
+          danger={false}
+          loading={busy}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => void save(true)}
+        />
+      )}
+    </section>
+  )
+}
+function ReviewWriting({ w, ...actions }: Props) {
+  return (
+    <>
+      <p>请按自己的原文核对。自评只用来安排复练，不代表考试分数。</p>
+      {w.items.map((item, i) => (
+        <section key={i} className="c-panel p-study__stack">
+          <h2>
+            {i + 1}. {item.prompt}
+          </h2>
+          <p className="p-study__insight">{item.text || '未作答'}</p>
+          {item.points?.map((point) => (
+            <MarkPoint key={point.id} point={point} w={w} {...actions} />
+          ))}
+        </section>
+      ))}
+    </>
+  )
+}
+function MarkPoint({
+  w,
+  point,
+  data,
+  send,
+  busy,
+}: Props & { point: RubricPoint }) {
+  const [, setParams] = useSearchParams()
+  const follow = data.writings?.find(
+    (child) => child.parent === w.id && child.focus === point.id,
+  )
+  async function rewrite() {
+    const next = (
+      await send(
+        { action: 'rewrite', attempt: w.id, point: point.id },
+        '已创建单项复练',
+      )
+    )?.writings?.[0]
+    if (next) setParams({ writing: next.id })
+  }
+  return (
+    <div className="p-study__coverage">
+      <strong>{point.name}</strong>
+      <p>{point.reference}</p>
+      <div className="p-study__actions">
+        <select
+          disabled={busy}
+          aria-label={point.name + ' 自评'}
+          value={point.mark ?? ''}
+          onChange={(e) =>
+            void send({
+              action: 'rate',
+              attempt: w.id,
+              point: point.id,
+              mark: e.target.value as Mark,
+            })
+          }
+        >
+          <option value="">待核对</option>
+          <option value="met">已满足</option>
+          <option value="missed">遗漏</option>
+        </select>
+        {follow ? (
+          <Link className="c-button" to={'?writing=' + follow.id}>
+            {follow.submitted ? '查看复练' : '继续复练'}
+          </Link>
+        ) : (
+          point.mark === 'missed' && (
+            <Button disabled={busy} onClick={() => void rewrite()}>
+              单独复练
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  )
+}

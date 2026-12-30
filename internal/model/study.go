@@ -4,6 +4,7 @@ import "learnloop/internal/course"
 
 // StudyPlan is private to one task. A revision guards edits made in another tab.
 type StudyPlan struct {
+	CheckIn    *CheckIn      `gorm:"-"`
 	History    []StudyAnswer `gorm:"-"`
 	NewAnswers []StudyAnswer `gorm:"-"`
 	TaskID     string        `gorm:"primaryKey;size:36"`
@@ -12,6 +13,7 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Writings []Writing
 	Reviews  map[string]Review
 	Notes    map[string]string
 	Open     *StudyAnswer

@@ -38,7 +38,27 @@ export interface Progress {
   step: string
   params?: number[]
 }
+export type WritingKind = 'case'
+export type Mark = 'met' | 'missed' | ''
+export interface RubricPoint {
+  id: string
+  name: string
+  reference: string
+  mark?: Mark
+}
+export interface Writing {
+  id: string
+  kind: WritingKind
+  title: string
+  version: number
+  brief: string
+  submitted?: string
+  parent?: string
+  focus?: string
+  items: { prompt: string; text: string; points?: RubricPoint[] }[]
+}
 export interface Study {
+  writings?: Writing[]
   available?: string[]
   reviews?: Record<
     string,
@@ -62,6 +82,10 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'startWriting'; kind: WritingKind }
+  | { action: 'saveWriting' | 'handIn'; attempt: string; texts: string[] }
+  | { action: 'rate'; attempt: string; point: string; mark: Mark }
+  | { action: 'rewrite'; attempt: string; point: string }
   | { action: 'mixed' }
   | { action: 'upgrade' }
   | { action: 'note'; attempt: string; note: string }

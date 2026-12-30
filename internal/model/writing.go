@@ -1,0 +1,26 @@
+package model
+
+type Writing struct {
+	ID        string        `json:"id"`
+	Kind      string        `json:"kind"`
+	Title     string        `json:"title"`
+	Version   int           `json:"version"`
+	Brief     string        `json:"brief"`
+	Items     []WrittenItem `json:"items"`
+	Submitted string        `json:"submitted,omitempty"`
+	Parent    string        `json:"parent,omitempty"`
+	Focus     string        `json:"focus,omitempty"`
+}
+
+type WrittenItem struct {
+	Prompt string        `json:"prompt"`
+	Text   string        `json:"text"`
+	Points []RubricPoint `json:"points,omitempty"`
+}
+
+type RubricPoint struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Reference string `json:"reference"`
+	Mark      string `json:"mark,omitempty"`
+}
