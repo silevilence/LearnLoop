@@ -58,5 +58,5 @@ func prepareProgram(p *model.StudyPlan) error {
 		}
 	}
 	d.Program = program
-	return nil
+	return restoreRecall(p)
 }

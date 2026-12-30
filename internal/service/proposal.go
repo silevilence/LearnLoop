@@ -19,6 +19,7 @@ type rankedItem struct {
 	rank     int
 	date     string
 	priority bool
+	weak     bool
 }
 
 type experience struct {
@@ -75,6 +76,7 @@ func rankObjective(d model.StudyData, id, day string, e experience) (rankedItem,
 		n.Kind, n.Reason, n.Attempt = "resume", "接着上次未交的题目", d.Open.ID
 		n.Repeat = d.Open.Repeat
 	case isDue(r, day):
+		n.weak = e.passes == 0
 		n.Kind, n.Reason, n.date, n.rank = "review", "已到复习日 "+r.Due, r.Due, 1
 	case r.Due != "" && r.Due <= day || e.last == day:
 		return n, false
@@ -138,6 +140,17 @@ func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rank
 				return -1
 			}
 			return 1
+		}
+		if a.rank == 1 {
+			if a.date != b.date {
+				return cmp.Compare(a.date, b.date)
+			}
+			if a.weak != b.weak {
+				if a.weak {
+					return -1
+				}
+				return 1
+			}
 		}
 		if a.priority != b.priority {
 			if a.priority {
