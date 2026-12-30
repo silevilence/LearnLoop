@@ -114,6 +114,23 @@ export function MockSetup({ data, busy, send }: StudyActions) {
             </p>
           )}
           <RulesSummary rules={v.rules} />
+          {v.papers?.map((p, i) => (
+            <div key={p.code} className="p-study__row">
+              <div>
+                <strong>
+                  {p.name} · {p.version}
+                </strong>
+                <small>
+                  {p.seen
+                    ? '重做 · ' + p.reason + '，不计入独立新卷'
+                    : i === 0
+                      ? '优先推荐 · 未见过'
+                      : '未见过'}
+                </small>
+              </div>
+              {!p.ready && <small>待完成内容校验</small>}
+            </div>
+          ))}
         </>
       )}
     </section>

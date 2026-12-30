@@ -27,7 +27,16 @@ export interface ExamRules {
   }
 }
 export type MockMode = 'strict' | 'practice' | 'short'
+export interface PaperOption {
+  code: string
+  name: string
+  seen: boolean
+  ready: boolean
+  reason?: string
+  version: string
+}
 export interface Simulation {
+  papers?: PaperOption[]
   mode: MockMode
   rules: ExamRules
   batches: ExamRules[]

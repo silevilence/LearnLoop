@@ -8,6 +8,7 @@ import (
 )
 
 type SimulationView struct {
+	Papers    []PaperOption     `json:"papers"`
 	Mode      string            `json:"mode"`
 	Rules     model.ExamRules   `json:"rules"`
 	Batches   []model.ExamRules `json:"batches"`
@@ -25,6 +26,7 @@ func simulationOptions(d *model.StudyData) *SimulationView {
 			break
 		}
 	}
+	v.Papers = paperOptions(d, v.Rules)
 	return v
 }
 

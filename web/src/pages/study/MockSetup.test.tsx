@@ -55,3 +55,32 @@ it('批次与练习预设分开展示且可切换短练', () => {
     version: 'v1',
   })
 })
+
+it('显示同源重做提示与未接触试卷', () => {
+  const data = sampleStudy({
+    simulation: {
+      mode: 'strict',
+      batches: [rules],
+      rules,
+      shortSeen: false,
+      papers: [
+        { code: 'B', name: '乙卷', version: '1', seen: false, ready: true },
+        {
+          code: 'A',
+          name: '甲卷',
+          version: '1',
+          seen: true,
+          reason: '接触过同源材料',
+          ready: true,
+        },
+      ],
+    },
+  })
+  render(
+    <MemoryRouter>
+      <ExamPage data={data} busy={false} send={vi.fn()} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/优先推荐.*未见过/)).toBeVisible()
+  expect(screen.getByText(/重做.*同源材料/)).toBeVisible()
+})
