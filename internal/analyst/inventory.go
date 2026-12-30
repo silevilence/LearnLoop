@@ -46,6 +46,7 @@ func Inventory(s Scope, ls []course.Lesson, ts []Topic) []Supply {
 	for _, l := range ls {
 		lessons[l.ID] = l
 	}
+	assigned := map[string]bool{}
 	result := make([]Supply, 0, len(s.Targets))
 	for _, t := range s.Targets {
 		x := Supply{ID: t.ID, Aligned: problems[t.ID] == ""}
@@ -54,7 +55,7 @@ func Inventory(s Scope, ls []course.Lesson, ts []Topic) []Supply {
 			x.Verified = false
 		}
 		if strings.HasPrefix(t.Area, "K") {
-			x.inspectLesson(lessons[t.ID])
+			x.inspectLesson(lessons[t.ID], assigned)
 		} else {
 			x.inspectMaterials(t, ts)
 		}
@@ -63,7 +64,7 @@ func Inventory(s Scope, ls []course.Lesson, ts []Topic) []Supply {
 	return result
 }
 
-func (x *Supply) inspectLesson(l course.Lesson) {
+func (x *Supply) inspectLesson(l course.Lesson, assigned map[string]bool) {
 	interactive := l.Kind == "dfd" || l.Kind == "flow" || l.Kind == "route" || l.Kind == "tree" || l.Lab != nil && l.Lab.Check() == nil
 	x.Learnable = interactive && l.Body != "" && l.Goal != "" && l.Warmup.ID != "" && l.Source != ""
 	if !x.Learnable {
@@ -77,7 +78,7 @@ func (x *Supply) inspectLesson(l course.Lesson) {
 			continue
 		}
 		key := QuestionKey(q)
-		if seen[key] {
+		if seen[key] || assigned[key] {
 			continue
 		}
 		sample := l
@@ -86,6 +87,7 @@ func (x *Supply) inspectLesson(l course.Lesson) {
 			continue
 		}
 		seen[key] = true
+		assigned[key] = true
 		x.Questions = append(x.Questions, q.ID)
 		switch {
 		case q.ID == "A" && !q.Correction:
