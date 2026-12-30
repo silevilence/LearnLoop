@@ -1,8 +1,9 @@
 package course_test
 
 import (
-	"learnloop/internal/course"
 	"testing"
+
+	"learnloop/internal/course"
 )
 
 func TestFlowSamples(t *testing.T) {

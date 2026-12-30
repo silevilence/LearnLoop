@@ -3,11 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"learnloop/internal/config"
 	"learnloop/internal/course"
 	"learnloop/internal/model"
 	"learnloop/internal/repository"
-	"time"
 )
 
 type StudyRepository interface {

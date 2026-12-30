@@ -2,12 +2,13 @@ package service
 
 import (
 	"context"
+	"testing"
+	"time"
+
 	"learnloop/internal/config"
 	"learnloop/internal/database"
 	"learnloop/internal/model"
 	"learnloop/internal/repository"
-	"testing"
-	"time"
 )
 
 type studyTrial struct {

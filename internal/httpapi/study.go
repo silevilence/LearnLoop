@@ -2,13 +2,15 @@ package httpapi
 
 import (
 	"errors"
+	"log/slog"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+
 	"learnloop/internal/course"
 	"learnloop/internal/repository"
 	"learnloop/internal/service"
-	"log/slog"
-	"net/http"
 )
 
 func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *slog.Logger) {

@@ -2,11 +2,12 @@ package httpapi
 
 import (
 	"io"
-	"learnloop/internal/config"
-	"learnloop/internal/database"
 	"log/slog"
 	"net/http"
 	"testing"
+
+	"learnloop/internal/config"
+	"learnloop/internal/database"
 )
 
 func studyAPI(t *testing.T) (http.Handler, string) {

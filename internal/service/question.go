@@ -1,11 +1,13 @@
 package service
 
 import (
-	"github.com/google/uuid"
-	"learnloop/internal/course"
-	"learnloop/internal/model"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
+
+	"learnloop/internal/course"
+	"learnloop/internal/model"
 )
 
 // OpenQuestion intentionally excludes the solution, feedback and answer key.
