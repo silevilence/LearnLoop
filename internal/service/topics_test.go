@@ -48,6 +48,7 @@ func TestScenarioMaterials(t *testing.T) {
 		{"C1", "订单超卖", "限额预约", "适用范围"},
 		{"C2", "采集任务超时", "缓冲区积压", "截止时间"},
 		{"C3", "弱网下重复提交", "双端离线改派", "去重依据"},
+		{"C4", "迟到事件与统计偏差", "批处理补算", "迟到识别"},
 	} {
 		t.Run(pair.area, func(t *testing.T) {
 			var all []model.Writing
