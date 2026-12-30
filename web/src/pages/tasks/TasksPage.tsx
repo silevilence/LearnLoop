@@ -464,12 +464,14 @@ export function TasksPage() {
                     </button>
                   </div>
                 </header>
-                <Link
-                  className="c-button c-button--start"
-                  to={'/tasks/' + selectedTask.id + '/study'}
-                >
-                  <Icon name="book" size={16} /> 互动学习与错题复习
-                </Link>
+                {selectedTask.studyEnabled && (
+                  <Link
+                    className="c-button c-button--start"
+                    to={'/tasks/' + selectedTask.id + '/study'}
+                  >
+                    <Icon name="book" size={16} /> 互动学习与错题复习
+                  </Link>
+                )}
                 <TaskPractices key={selectedTask.id} taskId={selectedTask.id} />
                 <div className="p-section-heading">
                   <h2>

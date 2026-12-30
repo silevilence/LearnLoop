@@ -12,11 +12,12 @@ import (
 const defaultConfigFile = "config.yaml"
 
 type Config struct {
-	Server   ServerConfig   `yaml:"server"`
-	Database DatabaseConfig `yaml:"database"`
-	Storage  StorageConfig  `yaml:"storage"`
-	Web      WebConfig      `yaml:"web"`
-	Log      LogConfig      `yaml:"log"`
+	StudyEnabled bool           `yaml:"study_enabled"`
+	Server       ServerConfig   `yaml:"server"`
+	Database     DatabaseConfig `yaml:"database"`
+	Storage      StorageConfig  `yaml:"storage"`
+	Web          WebConfig      `yaml:"web"`
+	Log          LogConfig      `yaml:"log"`
 }
 
 type ServerConfig struct {
@@ -45,11 +46,12 @@ type LogConfig struct {
 
 func Default() Config {
 	return Config{
-		Server:   ServerConfig{Host: "0.0.0.0", Port: 8080, CORSOrigins: []string{"http://localhost:5173"}},
-		Database: DatabaseConfig{Driver: "sqlite", DSN: "./data/learnloop.db"},
-		Storage:  StorageConfig{UploadDir: "./data/uploads"},
-		Web:      WebConfig{DistDir: "./web/dist"},
-		Log:      LogConfig{Level: "info"},
+		StudyEnabled: true,
+		Server:       ServerConfig{Host: "0.0.0.0", Port: 8080, CORSOrigins: []string{"http://localhost:5173"}},
+		Database:     DatabaseConfig{Driver: "sqlite", DSN: "./data/learnloop.db"},
+		Storage:      StorageConfig{UploadDir: "./data/uploads"},
+		Web:          WebConfig{DistDir: "./web/dist"},
+		Log:          LogConfig{Level: "info"},
 	}
 }
 
@@ -86,6 +88,13 @@ func loadFile(name string, cfg *Config) error {
 }
 
 func overrideFromEnv(cfg *Config) error {
+	if raw := os.Getenv("LEARNLOOP_STUDY_ENABLED"); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return fmt.Errorf("LEARNLOOP_STUDY_ENABLED: %w", err)
+		}
+		cfg.StudyEnabled = enabled
+	}
 	setString("LEARNLOOP_SERVER_HOST", &cfg.Server.Host)
 	if err := setInt("LEARNLOOP_SERVER_PORT", &cfg.Server.Port); err != nil {
 		return err

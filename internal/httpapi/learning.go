@@ -10,10 +10,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type learningHandler struct{ service *service.LearningService }
+type learningHandler struct {
+	service      *service.LearningService
+	studyEnabled bool
+}
 
-func registerLearningRoutes(api *gin.RouterGroup, learningService *service.LearningService) {
-	handler := &learningHandler{service: learningService}
+func registerLearningRoutes(api *gin.RouterGroup, learningService *service.LearningService, enabled bool) {
+	handler := &learningHandler{service: learningService, studyEnabled: enabled}
 	api.GET("/tasks", handler.listTasks)
 	api.POST("/tasks", handler.createTask)
 	api.PATCH("/tasks/:taskID", handler.updateTask)
@@ -57,6 +60,7 @@ type checkInRequest struct {
 
 type taskResponse struct {
 	model.StudyTask
+	StudyEnabled   bool `json:"studyEnabled"`
 	CheckedInToday bool `json:"checkedInToday"`
 }
 
@@ -73,7 +77,7 @@ func (h *learningHandler) listTasks(c *gin.Context) {
 	}
 	data := make([]taskResponse, 0, len(tasks))
 	for _, task := range tasks {
-		data = append(data, taskResponse{StudyTask: task.Task, CheckedInToday: task.CheckedInToday})
+		data = append(data, taskResponse{StudyTask: task.Task, CheckedInToday: task.CheckedInToday, StudyEnabled: h.studyEnabled})
 	}
 	success(c, data)
 }

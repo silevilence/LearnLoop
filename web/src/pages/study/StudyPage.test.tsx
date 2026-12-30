@@ -208,3 +208,52 @@ it('将首答、待复测、未完成分开，能打开到期变式和原答卷'
   fireEvent.click(screen.getByText('开始复测'))
   expect(await screen.findByText('全新的问法')).toBeVisible()
 })
+
+it('提交失败仍保留已选答案，可以再次确认', async () => {
+  const data = {
+    taskId: 't',
+    course: 'analyst',
+    revision: 2,
+    lessons: [],
+    history: [],
+    open: { id: 'retry', options: ['甲', '乙'], prompt: '选择项目' },
+  }
+  let tries = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_: string, init: RequestInit) => {
+      if (init.method === 'POST') {
+        if (++tries === 1) throw new TypeError('offline')
+        return {
+          ok: true,
+          json: async () => ({
+            code: 0,
+            data: {
+              ...data,
+              open: null,
+              history: [
+                {
+                  id: 'retry',
+                  correct: true,
+                  choice: 0,
+                  question: { ...data.open, answer: 0, feedback: ['对', '错'] },
+                },
+              ],
+            },
+          }),
+        }
+      }
+      return { ok: true, json: async () => ({ code: 0, data }) }
+    }),
+  )
+  show()
+  fireEvent.click(await screen.findByText('继续答题'))
+  fireEvent.click(screen.getByLabelText('甲'))
+  fireEvent.click(screen.getByText('提交答案'))
+  fireEvent.click(screen.getByText('确认提交'))
+  await screen.findByRole('button', { name: '提交答案' })
+  expect(screen.getByLabelText('甲')).toBeChecked()
+  fireEvent.click(screen.getByText('提交答案'))
+  fireEvent.click(await screen.findByText('确认提交'))
+  expect(await screen.findByText('答对了')).toBeVisible()
+})

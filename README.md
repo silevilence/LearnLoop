@@ -75,3 +75,9 @@ Contents 和 Packages。[发布工作流](.github/workflows/release.yml) 会构�
 
 默认值 < `config.yaml` < `LEARNLOOP_*` 环境变量。支持的主要变量见
 `.env.example`；配置文件完整字段见 `config.example.yaml`。
+
+## 互动学习
+
+打开任务，点击「互动学习与错题复习」。选课后可动手实验或直接做题，正式提交自动打卡。服务端按本地自然日安排复测。旧任务不自动选课，原有填表和 PDF 练习独立保留。
+
+首次升级前停服并备份 SQLite 数据库与上传目录。启动时自动执行增量迁移，重复启动不会重置课程。要暂时关闭入口和相关接口，在配置文件顶层写 `study_enabled: false` 或设置环境变量 `LEARNLOOP_STUDY_ENABLED=false` 后重启。重新开启后可继续原答卷。关闭期间删除任务仍会一并删除该任务的学习记录。

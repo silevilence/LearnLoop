@@ -106,7 +106,7 @@ export function DashboardPage() {
           </div>
         </div>
       </header>
-      {!!active.length && <StudyToday />}
+      {active.some((t) => t.studyEnabled) && <StudyToday />}
       {first && !pending.error && !error ? (
         <section className="c-panel">
           <EmptyState

@@ -3,6 +3,7 @@ export type TaskStatus = 'in_progress' | 'completed'
 export type MaterialType = 'book' | 'video' | 'article'
 
 export interface StudyTask {
+  studyEnabled?: boolean
   id: string
   title: string
   description: string
