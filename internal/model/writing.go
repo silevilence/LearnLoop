@@ -33,6 +33,7 @@ type WrittenItem struct {
 }
 
 type RubricPoint struct {
+	Due       string `json:"due,omitempty"`
 	Score     int    `json:"score,omitempty"`
 	Target    string `json:"target,omitempty"`
 	ID        string `json:"id"`

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { TopicList, EventTrace } from './TopicList'
 import { Countdown } from './Countdown'
@@ -221,6 +221,14 @@ function WritingEditor({ w, busy, send, data }: Props) {
   )
 }
 function ReviewWriting({ w, ...actions }: Props) {
+  const [params] = useSearchParams()
+  const pointID = params.get('point')
+  useEffect(() => {
+    if (pointID)
+      document
+        .getElementById('writing-point-' + pointID)
+        ?.scrollIntoView?.({ block: 'center' })
+  }, [pointID])
   const points = w.items.flatMap((i) => i.points ?? [])
   const possible = points.reduce((n, p) => n + (p.score ?? 0), 0)
   const earned = points.reduce(
@@ -274,7 +282,7 @@ function MarkPoint({
     if (next) setParams({ writing: next.id })
   }
   return (
-    <div className="p-study__coverage">
+    <div id={'writing-point-' + point.id} className="p-study__coverage">
       <strong>
         {point.name}
         {point.score ? ' · ' + point.score + ' 分' : ''}

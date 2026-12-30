@@ -71,6 +71,7 @@ func newDraft(d *model.StudyData, w model.Writing) error {
 		w.Items[i].Points = slices.Clone(item.Points)
 		for j := range item.Points {
 			w.Items[i].Points[j].Mark = ""
+			w.Items[i].Points[j].Due = ""
 		}
 	}
 	if w.Kind == "essay" && w.MaterialID == "" {

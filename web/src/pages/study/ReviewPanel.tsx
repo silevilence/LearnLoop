@@ -1,3 +1,4 @@
+import { PointBoard } from './PointBoard'
 import { Link, useSearchParams } from 'react-router-dom'
 import { answerMode, answerOutcome } from '../../utils/answerLabels'
 import { Button } from '../../components/ui/Button'
@@ -75,6 +76,7 @@ export function ReviewPanel({ data, busy, send }: StudyActions) {
             ))}
         </details>
       ))}
+      <PointBoard data={data} busy={busy} send={send} />
     </section>
   )
 }

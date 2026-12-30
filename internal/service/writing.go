@@ -86,8 +86,14 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 				p.CheckIn = &model.CheckIn{ID: w.ID, TaskID: p.TaskID, CheckInDate: w.Submitted, Source: model.CheckInSourcePractice}
 			}
 			return nil
-		case "rate", "rewrite":
-			return markWriting(d, w, c)
+		case "rate", "rewrite", "transfer":
+			if err := markWriting(d, w, c); err != nil {
+				return err
+			}
+			if c.Action == "rate" && inProgram(d) {
+				schedulePoint(w, c, now)
+			}
+			return nil
 		}
 	}
 	return ErrInvalidInput
@@ -118,7 +124,11 @@ func markWriting(d *model.StudyData, w *model.Writing, c StudyCommand) error {
 					return ErrInvalidInput
 				}
 			}
+			if c.Action == "transfer" {
+				return startTransfer(d, *w, c.Point)
+			}
 			goal := *point
+			goal.Due = ""
 			goal.Mark = ""
 			next := model.Writing{ID: uuid.NewString(), Kind: w.Kind, Title: goal.Name, Version: w.Version, Brief: w.Brief, Parent: w.ID, Focus: goal.ID,
 				Items: []model.WrittenItem{{Prompt: item.Prompt + " 这次只练「" + goal.Name + "」。", Points: []model.RubricPoint{goal}}}}

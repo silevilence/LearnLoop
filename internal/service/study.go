@@ -54,6 +54,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Points     *PointBoard                     `json:"points,omitempty"`
 	Forecast   *Forecast                       `json:"forecast,omitempty"`
 	Daily      *DailyView                      `json:"daily,omitempty"`
 	Coverage   []ProgressRow                   `json:"coverage,omitempty"`
@@ -107,6 +108,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		scope := analyst.PublicScope()
 		v.Scope = &scope
 		v.Topics = analyst.Topics()
+		v.Points = pointBoard(d.Writings, v.Today, v.Topics)
 		path := learningPath(&d, scope, v.Topics)
 		v.Path = &path
 		v.Coverage = progressReport(scope, d, append(p.NewAnswers, p.History...), v.Topics)
@@ -279,7 +281,7 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 		return skipExplanation(p, c.Lesson)
 	case "diagnose":
 		return practiceQuestion(p, c, now)
-	case "startWriting", "saveWriting", "handIn", "rate", "rewrite", "newDraft":
+	case "startWriting", "saveWriting", "handIn", "rate", "rewrite", "transfer", "newDraft":
 		return handleWriting(p, c, now)
 	}
 	if c.Action == "upgrade" && d.Course == "analyst" {

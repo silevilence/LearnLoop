@@ -139,7 +139,28 @@ export interface ExamResult {
   caseId: string
   essayId: string
 }
+export interface PointReview {
+  origin: string
+  attempt: string
+  point: string
+  part: number
+  draft?: string
+  name: string
+  due?: string
+  title: string
+  status: 'passed' | 'missed' | 'pending'
+  transfer?: boolean
+}
 export interface Study {
+  points?: {
+    items: PointReview[]
+    scheduled: number
+    due: number
+    pending: number
+    pendingRetries: number
+    checked: number
+    passed: number
+  }
   daily?: DailyView
   path?: StudyPath
   coverage?: ProgressRow[]
@@ -264,7 +285,7 @@ export type Command =
   | { action: 'collect' }
   | { action: 'saveWriting' | 'handIn'; attempt: string; texts: string[] }
   | { action: 'rate'; attempt: string; point: string; mark: Mark }
-  | { action: 'rewrite'; attempt: string; point: string }
+  | { action: 'rewrite' | 'transfer'; attempt: string; point: string }
   | { action: 'mixed' }
   | { action: 'upgrade' }
   | { action: 'note'; attempt: string; note: string }
