@@ -4,6 +4,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useStudy, type StudyActions } from './useStudy'
 import type { Lesson } from '../../api/study'
+import { LessonLab } from './LessonLab'
 
 export function StudyPage() {
   const { taskId = '' } = useParams()
@@ -136,6 +137,7 @@ function LessonView({
       <section className="c-panel p-study__stack">
         <h2>先想一想</h2>
         <p>{lesson.body}</p>
+        <LessonLab lesson={lesson} data={data} send={send} busy={busy} />
         <small>
           {lesson.source} · 第 {lesson.version} 版
         </small>
