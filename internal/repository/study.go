@@ -30,19 +30,7 @@ func (r *GormLearningRepository) Study(ctx context.Context, id string) (model.St
 }
 
 func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.StudyPlan) error {
-	plan.TimerDeadline, plan.TimerWriting = 0, ""
-	if exam := plan.Data.Exam; exam != nil {
-		plan.TimerDeadline = exam.Deadline
-	} else if s := plan.Data.ActiveMock(); s != nil {
-		plan.TimerDeadline = s.Deadline()
-	} else {
-		for _, w := range plan.Data.Writings {
-			if w.Deadline > 0 && w.Submitted == "" {
-				plan.TimerDeadline, plan.TimerWriting = w.Deadline, w.ID
-				break
-			}
-		}
-	}
+	plan.TimerDeadline, plan.TimerWriting = plan.Data.Timer()
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var result *gorm.DB
 		if plan.Revision == 1 {

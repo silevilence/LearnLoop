@@ -29,7 +29,7 @@ export function CasePicks({
       return
     }
     setError('')
-    edit({ picks: next })
+    edit({ picks: next.length ? next : undefined })
   }
   return (
     <fieldset className="p-study__options">

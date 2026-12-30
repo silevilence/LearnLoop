@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { useDeadline } from '../../hooks/useDeadline'
@@ -8,7 +8,7 @@ import { useTimedSave } from '../../hooks/useTimedSave'
 import type { MockDraft, Sitting } from '../../types/simulation'
 import { MockEssay } from './MockEssay'
 import { Countdown } from './Countdown'
-import { blanks, selectionWarning } from '../../utils/mockCard'
+import { blanks, selectionWarning, fitsCard } from '../../utils/mockCard'
 import { CasePicks, NavigationCard, MockQuestion } from './MockCard'
 import type { StudyActions } from './useStudy'
 
@@ -21,6 +21,18 @@ const names = {
 }
 export function SittingPage({ active: s, ...actions }: Props) {
   const { data } = actions
+  const [offline, setOffline] = useState(!navigator.onLine)
+  useEffect(() => {
+    const down = () => setOffline(true)
+    const up = () => setOffline(false)
+    window.addEventListener('offline', down)
+    window.addEventListener('online', up)
+    return () => {
+      window.removeEventListener('offline', down)
+      window.removeEventListener('online', up)
+    }
+  }, [])
+  const left = useDeadline(s.deadline, data.serverNow ?? 0)
   const sim = data.simulation!
   return (
     <>
@@ -36,7 +48,12 @@ export function SittingPage({ active: s, ...actions }: Props) {
           <Countdown key={s.deadline} {...actions} deadline={s.deadline} />
         )}
       </section>
-      {s.phase === 'break' ? (
+      {offline && (
+        <p role="alert">当前离线，计时继续。到时只收服务端最后保存的内容。</p>
+      )}
+      {s.deadline > 0 && left <= 0 ? (
+        <p>已停止答题。若未能收卷，请联网后重试。</p>
+      ) : s.phase === 'break' ? (
         <BreakPage active={s} {...actions} />
       ) : s.phase === 'case' && !s.caseEntered ? (
         <CaseEntry active={s} {...actions} />
@@ -161,7 +178,10 @@ function ActiveCard({
     dirty,
     raw,
     clear,
-  } = useStudyDraft(s.id + '-' + s.phase, saved)
+    localAvailable,
+  } = useStudyDraft(s.id + '-' + s.phase, saved, (value) =>
+    fitsCard(value, saved),
+  )
   const save = () => send({ action: 'saveMock', attempt: s.id, card })
   const status = useTimedSave(dirty, busy, raw, save)
   const earliest = useDeadline(s.earliest, data.serverNow ?? 0)
@@ -197,6 +217,20 @@ function ActiveCard({
   }
   return (
     <section className="c-panel p-study__stack">
+      {s.savedAt && (
+        <small>
+          服务端已保存到第 {saved.cursor} 题 ·{' '}
+          {new Date(s.savedAt).toLocaleTimeString('zh-CN')} · {status}
+        </small>
+      )}
+      {dirty && !localAvailable && (
+        <p role="alert">本机无法暂存草稿，请保持本页打开并确认同步。</p>
+      )}
+      {status.includes('未同步') && (
+        <p>
+          保存失败可重试。如其他窗口已修改，请先复制需要保留的内容，再刷新本页。
+        </p>
+      )}
       {s.phase === 'case' && (
         <CasePicks
           card={card}

@@ -27,3 +27,36 @@ export function selectionWarning(d: MockDraft, f: ExamRules['format']) {
   }
   return ''
 }
+
+export function fitsCard(v: MockDraft, base: MockDraft) {
+  const n = base.flags.length
+  if (
+    v.phase !== base.phase ||
+    !Number.isInteger(v.cursor) ||
+    v.cursor < 1 ||
+    v.cursor > n ||
+    !Array.isArray(v.flags) ||
+    v.flags.length !== n ||
+    v.flags.some((x) => typeof x !== 'boolean')
+  )
+    return false
+  if (base.choices)
+    return (
+      Array.isArray(v.choices) &&
+      v.choices.length === n &&
+      v.choices.every((x) => Number.isInteger(x) && x >= -1 && x < 4)
+    )
+  return (
+    Array.isArray(v.texts) &&
+    v.texts.length === n &&
+    v.texts.every(
+      (row, i) =>
+        Array.isArray(row) &&
+        row.length === base.texts?.[i].length &&
+        row.every((x) => typeof x === 'string'),
+    ) &&
+    (v.picks === undefined ||
+      (Array.isArray(v.picks) &&
+        v.picks.every((x) => Number.isInteger(x) && x >= 1 && x <= n)))
+  )
+}

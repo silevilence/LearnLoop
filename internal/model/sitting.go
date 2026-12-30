@@ -42,3 +42,18 @@ func (s *Sitting) Deadline() int64 {
 	}
 	return 0
 }
+
+func (d *StudyData) Timer() (int64, string) {
+	if d.Exam != nil {
+		return d.Exam.Deadline, ""
+	}
+	if s := d.ActiveMock(); s != nil {
+		return s.Deadline(), ""
+	}
+	for _, w := range d.Writings {
+		if w.Deadline > 0 && w.Submitted == "" {
+			return w.Deadline, w.ID
+		}
+	}
+	return 0, ""
+}

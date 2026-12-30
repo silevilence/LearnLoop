@@ -33,9 +33,15 @@ export function useTimedSave(
     const onBlur = () => {
       if (document.hidden) void run()
     }
+    const online = () => {
+      last.current = undefined
+      void run()
+    }
+    window.addEventListener('online', online)
     document.addEventListener('visibilitychange', onBlur)
     return () => {
       window.clearInterval(id)
+      window.removeEventListener('online', online)
       document.removeEventListener('visibilitychange', onBlur)
     }
   }, [dirty, busy, run])

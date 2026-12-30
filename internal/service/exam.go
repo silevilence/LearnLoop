@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"learnloop/internal/repository"
+	"sort"
 	"strings"
 	"time"
 
@@ -131,17 +134,25 @@ func gradeExam(plan *model.StudyPlan, now time.Time, timeout bool) {
 }
 
 func (s *StudyService) settle(ctx context.Context, p *model.StudyPlan, now time.Time) error {
-	if !expireTimedWork(p, now) {
-		return nil
+	for attempt := 0; expireTimedWork(p, now); attempt++ {
+		syncSession(p)
+		p.Revision++
+		if err := s.repo.SaveStudy(ctx, *p); err != nil {
+			if attempt < 2 && errors.Is(err, repository.ErrStudyConflict) {
+				latest, readErr := s.repo.Study(ctx, p.TaskID)
+				if readErr != nil {
+					return fmt.Errorf("reload after simultaneous collection: %w", readErr)
+				}
+				*p = latest
+				continue
+			}
+			return fmt.Errorf("save expired work: %w", err)
+		}
+		p.CheckIn = nil
+		p.History = append(p.NewAnswers, p.History...)
+		p.NewAnswers = nil
+		break
 	}
-	syncSession(p)
-	p.Revision++
-	if err := s.repo.SaveStudy(ctx, *p); err != nil {
-		return fmt.Errorf("save expired work: %w", err)
-	}
-	p.CheckIn = nil
-	p.History = append(p.NewAnswers, p.History...)
-	p.NewAnswers = nil
 	return nil
 }
 
@@ -164,14 +175,30 @@ type StudyTimer struct {
 }
 
 func (s *StudyService) Timers(ctx context.Context) ([]StudyTimer, error) {
-	now := s.now().UnixMilli()
-	rows, err := s.repo.StudyTimers(ctx, now)
+	at := s.now()
+	now := at.UnixMilli()
+	// An expired knowledge timer may have a live case timer behind it.
+	rows, err := s.repo.StudyTimers(ctx, 0)
 	if err != nil {
 		return nil, fmt.Errorf("study timers: %w", err)
 	}
 	items := make([]StudyTimer, 0, len(rows))
 	for _, row := range rows {
+		if row.TimerDeadline <= now {
+			plan, readErr := s.repo.Study(ctx, row.TaskID)
+			if readErr != nil {
+				return nil, fmt.Errorf("reload timer: %w", readErr)
+			}
+			if err := s.settle(ctx, &plan, at); err != nil {
+				return nil, err
+			}
+			row.TimerDeadline, row.TimerWriting = plan.Data.Timer()
+			if row.TimerDeadline <= now {
+				continue
+			}
+		}
 		items = append(items, StudyTimer{TaskID: row.TaskID, Writing: row.TimerWriting, Deadline: row.TimerDeadline, ServerNow: now})
 	}
+	sort.SliceStable(items, func(i, j int) bool { return items[i].Deadline < items[j].Deadline })
 	return items, nil
 }
