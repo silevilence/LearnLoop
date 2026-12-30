@@ -25,6 +25,10 @@ export default defineConfig({
       thresholds: {
         lines: 80,
         statements: 80,
+        'src/pages/study/**/*.{ts,tsx}': {
+          lines: 80,
+          statements: 80,
+        },
       },
     },
   },
