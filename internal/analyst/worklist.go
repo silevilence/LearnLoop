@@ -25,6 +25,7 @@ type AreaTotals struct {
 }
 
 type ContentPlan struct {
+	MaterialIssues  map[string]string     `json:"materialIssues,omitempty"`
 	Edition         string                `json:"edition"`
 	Areas           map[string]AreaTotals `json:"areas"`
 	Rows            []Batch               `json:"rows"`
@@ -94,7 +95,8 @@ func Worklist(s Scope, ls []course.Lesson, topics []Topic) ContentPlan {
 		p.Remaining += b.Remaining
 		p.Rows = append(p.Rows, b)
 	}
-	p.Complete = len(p.Rows) > 0 && p.Remaining == 0 && p.Unverified == 0 && len(p.Pending) == 0
+	p.MaterialIssues = MaterialIssues(s, topics)
+	p.Complete = len(p.MaterialIssues) == 0 && len(p.Rows) > 0 && p.Remaining == 0 && p.Unverified == 0 && len(p.Pending) == 0
 	for _, a := range p.Areas {
 		if a.Targets == 0 || a.Ready != a.Targets {
 			p.Complete = false
