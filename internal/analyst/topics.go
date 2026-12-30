@@ -1,0 +1,34 @@
+package analyst
+
+import "learnloop/internal/model"
+
+// Topic is a catalog entry. Only a submitted Writing reveals scoring evidence.
+type Topic struct {
+	ID     string        `json:"id"`
+	Area   string        `json:"area"`
+	Kind   string        `json:"kind"`
+	Title  string        `json:"title"`
+	Guided bool          `json:"guided"`
+	Needs  []string      `json:"needs"`
+	Work   model.Writing `json:"-"`
+}
+
+func Topics() []Topic {
+	var topics []Topic
+	topics = append(topics, webCases()...)
+	return topics
+}
+
+func scenario(id, area, title, brief string, guided bool, needs []string, trace []model.Observation, items ...model.WrittenItem) Topic {
+	return Topic{ID: id, Area: area, Kind: Case, Title: title, Guided: guided, Needs: needs, Work: model.Writing{
+		Kind: Case, MaterialID: id, Target: area, Title: title, Version: 1, Brief: brief, Trace: trace, Items: items, Guided: guided, Source: "LearnLoop 原创案例 · " + id,
+	}}
+}
+
+func part(prompt string, points ...model.RubricPoint) model.WrittenItem {
+	return model.WrittenItem{Prompt: prompt, Points: points}
+}
+
+func point(target, name, reference string, score int) model.RubricPoint {
+	return model.RubricPoint{ID: target, Target: target, Name: name, Reference: reference, Score: score}
+}

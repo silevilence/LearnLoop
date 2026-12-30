@@ -1,4 +1,4 @@
-import type { Lab, Scope } from './analyst'
+import type { Lab, Scope, Topic } from './analyst'
 
 export interface FlowContext {
   from: string
@@ -60,6 +60,8 @@ export interface RubricPoint {
   mark?: Mark
 }
 export interface Writing {
+  trace?: { label: string; actor: string; fact: string }[]
+  guided?: boolean
   source?: string
   materialId?: string
   target?: string
@@ -112,6 +114,7 @@ export interface ExamResult {
 }
 export interface Study {
   scope?: Scope
+  topics?: Topic[]
   unmapped?: string[]
   library?: LibraryEntry[]
   nextLesson?: string
@@ -210,6 +213,12 @@ export type Command =
   | { action: 'publish'; draft: Draft; confirmed: true }
   | { action: 'setGoal'; goal: Goal | null }
   | { action: 'diagnose' | 'skip'; lesson: string }
+  | {
+      action: 'startTopic'
+      lesson: string
+      kind: WritingKind
+      minutes?: number
+    }
   | { action: 'startWriting'; kind: WritingKind; minutes?: number }
   | { action: 'newDraft'; attempt: string }
   | { action: 'collect' }

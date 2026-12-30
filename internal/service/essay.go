@@ -22,7 +22,7 @@ func essayPoints() []model.RubricPoint {
 
 func startWriting(d *model.StudyData, c StudyCommand, now time.Time) error {
 	for _, w := range d.Writings {
-		if w.Kind == c.Kind && w.Submitted == "" && w.Focus == "" {
+		if w.Kind == c.Kind && w.Submitted == "" && w.Focus == "" && (w.MaterialID == "" || w.Deadline > 0) {
 			return ErrInvalidInput
 		}
 	}

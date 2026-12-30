@@ -1,6 +1,14 @@
 package model
 
+type Observation struct {
+	Label string `json:"label"`
+	Actor string `json:"actor"`
+	Fact  string `json:"fact"`
+}
+
 type Writing struct {
+	Trace      []Observation `json:"trace,omitempty"`
+	Guided     bool          `json:"guided,omitempty"`
 	MaterialID string        `json:"materialId,omitempty"`
 	Target     string        `json:"target,omitempty"`
 	Source     string        `json:"source,omitempty"`

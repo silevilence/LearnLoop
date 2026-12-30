@@ -27,3 +27,12 @@ export interface Lab {
     note: string
   }[]
 }
+
+export interface Topic {
+  id: string
+  kind: 'case' | 'essay'
+  area: string
+  title: string
+  needs: string[]
+  guided: boolean
+}

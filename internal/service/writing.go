@@ -118,6 +118,7 @@ func markWriting(d *model.StudyData, w *model.Writing, c StudyCommand) error {
 			goal.Mark = ""
 			next := model.Writing{ID: uuid.NewString(), Kind: w.Kind, Title: goal.Name, Version: w.Version, Brief: w.Brief, Parent: w.ID, Focus: goal.ID,
 				Items: []model.WrittenItem{{Prompt: item.Prompt + " 这次只练「" + goal.Name + "」。", Points: []model.RubricPoint{goal}}}}
+			next.Trace, next.MaterialID, next.Target, next.Source = w.Trace, w.MaterialID, w.Target, w.Source
 			if w.Kind != "case" {
 				next.Items[0].Text = item.Text
 				next.Version = w.Version + 1

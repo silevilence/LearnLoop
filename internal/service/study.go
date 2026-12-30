@@ -52,6 +52,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Topics     []analyst.Topic                 `json:"topics,omitempty"`
 	Scope      *analyst.Scope                  `json:"scope,omitempty"`
 	Unmapped   []string                        `json:"unmapped,omitempty"`
 	Library    []model.LibraryEntry            `json:"library,omitempty"`
@@ -99,6 +100,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	if inProgram(&d) {
 		scope := analyst.PublicScope()
 		v.Scope = &scope
+		v.Topics = analyst.Topics()
 		v.Unmapped = d.Program.Unmapped
 	}
 	for _, item := range d.Library {
@@ -205,6 +207,8 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "startTopic":
+		return startTopic(d, c, now)
 	case "prepare":
 		return prepareProgram(p)
 	case "leaveProgram":

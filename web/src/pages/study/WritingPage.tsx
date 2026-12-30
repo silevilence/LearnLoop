@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
+import { TopicList, EventTrace } from './TopicList'
 import { Countdown } from './Countdown'
 import { SourcePanel, WritingTools } from './WritingTools'
 import { useStudyDraft } from '../../hooks/useStudyDraft'
@@ -28,7 +29,7 @@ function status(w: Writing) {
 export function WritingList({ data, busy, send }: StudyActions) {
   const [, setParams] = useSearchParams()
   const all = (data.writings ?? []).filter((w) => w.kind === 'case')
-  const draft = all.find((w) => !w.submitted && !w.parent)
+  const draft = all.find((w) => !w.submitted && !w.parent && !w.materialId)
   async function begin() {
     const w =
       draft ??
@@ -37,6 +38,7 @@ export function WritingList({ data, busy, send }: StudyActions) {
   }
   return (
     <>
+      <TopicList kind="case" data={data} busy={busy} send={send} />
       <section className="c-panel p-study__intro">
         <small>案例分析 · 两个小问</small>
         <h1>配送网络扩容</h1>
@@ -97,6 +99,7 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
           {w.source || '原创练习'} · 第 {w.version} 版 · {status(w)}
         </small>
         <p>{w.brief}</p>
+        {w.trace?.length ? <EventTrace key={w.id} trace={w.trace} /> : null}
         {actions.data.library?.find((e) => e.id === w.materialId)?.retired && (
           <p className="p-study__insight">
             原题已停用，保留原答。
@@ -215,8 +218,21 @@ function WritingEditor({ w, busy, send, data }: Props) {
   )
 }
 function ReviewWriting({ w, ...actions }: Props) {
+  const points = w.items.flatMap((i) => i.points ?? [])
+  const possible = points.reduce((n, p) => n + (p.score ?? 0), 0)
+  const earned = points.reduce(
+    (n, p) => n + (p.mark === 'met' ? (p.score ?? 0) : 0),
+    0,
+  )
   return (
     <>
+      {possible > 0 && (
+        <p className="p-study__insight">
+          自评已得 {earned} / {possible} 分 ·{' '}
+          {points.filter((p) => !p.mark).length}{' '}
+          项待核对。能说明同一依据的其他方案也可计分。
+        </p>
+      )}
       <p>请按自己的原文核对。自评只用来安排复练，不代表考试分数。</p>
       {w.kind !== 'case' && <WritingTools {...actions} w={w} />}
       {w.items.map((item, i) => (
