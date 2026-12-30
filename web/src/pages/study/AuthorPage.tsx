@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { Draft, DraftQuestion } from '../../api/study'
 import { Button } from '../../components/ui/Button'
+import { AssistPanel } from './AssistPanel'
 import type { StudyActions } from './useStudy'
 
 function blank(): DraftQuestion {
@@ -40,7 +41,10 @@ export function AuthorPage({ data, send, busy }: StudyActions) {
     setConfirmed(false)
   }
   async function publish() {
-    const saved = await send({ action: 'publish', draft }, '课程已发布到本任务')
+    const saved = await send(
+      { action: 'publish', draft, confirmed: true },
+      '课程已发布到本任务',
+    )
     if (saved) {
       sessionStorage.removeItem(key)
       setParams({ lesson: saved.current })
@@ -66,6 +70,23 @@ export function AuthorPage({ data, send, busy }: StudyActions) {
           一节课练一个考点。加一道不同的题，答错后就能换题复测。发布前的内容暂存于当前标签页。
         </p>
       </section>
+      {data.ai && (
+        <AssistPanel
+          provider={data.ai}
+          taskId={data.taskId}
+          onApply={(result, variants) => {
+            if (!variants) {
+              update(result)
+              return
+            }
+            const existing = draft.questions.filter(
+              (q) =>
+                q.prompt || q.options.some(Boolean) || q.hint || q.explanation,
+            )
+            update({ questions: [...existing, ...result.questions] })
+          }}
+        />
+      )}
       <section className="c-panel p-study__stack p-study__editor">
         <h2>课程内容</h2>
         {field('title', '课程标题')}

@@ -38,6 +38,20 @@ func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *
 		success(c, items)
 	})
 	api.POST("/tasks/:taskID/study", handle)
+	api.POST("/tasks/:taskID/study/draft", func(c *gin.Context) {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 256<<10)
+		var input service.AssistInput
+		if err := c.ShouldBindJSON(&input); err != nil {
+			studyError(c, logger, service.ErrInvalidInput)
+			return
+		}
+		draft, err := s.Assist(c.Request.Context(), c.Param("taskID"), input)
+		if err != nil {
+			studyError(c, logger, err)
+			return
+		}
+		success(c, draft)
+	})
 }
 func studyError(c *gin.Context, logger *slog.Logger, err error) {
 	var issue course.ContentIssue

@@ -35,7 +35,9 @@ func NewServer(cfg config.Config, db *gorm.DB, logger *slog.Logger) (*http.Serve
 	learningRepository := repository.NewLearningRepository(db)
 	registerLearningRoutes(api, service.NewLearningService(learningRepository), cfg.StudyEnabled)
 	if cfg.StudyEnabled {
-		registerStudyRoutes(api, service.NewStudyService(learningRepository), logger)
+		studyService := service.NewStudyService(learningRepository)
+		studyService.ConfigureAI(cfg.AI)
+		registerStudyRoutes(api, studyService, logger)
 	}
 	registerPracticeRoutes(api, service.NewPracticeService(learningRepository, cfg.Storage.UploadDir))
 

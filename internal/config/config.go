@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -12,6 +14,7 @@ import (
 const defaultConfigFile = "config.yaml"
 
 type Config struct {
+	AI           AIConfig       `yaml:"-"`
 	StudyEnabled bool           `yaml:"study_enabled"`
 	Server       ServerConfig   `yaml:"server"`
 	Database     DatabaseConfig `yaml:"database"`
@@ -20,6 +23,11 @@ type Config struct {
 	Log          LogConfig      `yaml:"log"`
 }
 
+type AIConfig struct {
+	Endpoint string
+	Model    string
+	Token    string `json:"-"`
+}
 type ServerConfig struct {
 	Host           string   `yaml:"host"`
 	Port           int      `yaml:"port"`
@@ -88,6 +96,9 @@ func loadFile(name string, cfg *Config) error {
 }
 
 func overrideFromEnv(cfg *Config) error {
+	setString("LEARNLOOP_AI_ENDPOINT", &cfg.AI.Endpoint)
+	setString("LEARNLOOP_AI_MODEL", &cfg.AI.Model)
+	setString("LEARNLOOP_AI_TOKEN", &cfg.AI.Token)
 	if raw := os.Getenv("LEARNLOOP_STUDY_ENABLED"); raw != "" {
 		enabled, err := strconv.ParseBool(raw)
 		if err != nil {
@@ -137,6 +148,16 @@ func setCSV(name string, target *[]string) {
 }
 
 func validate(cfg Config) error {
+	if cfg.AI.Endpoint != "" {
+		u, err := url.Parse(cfg.AI.Endpoint)
+		if err != nil || u.User != nil || u.Hostname() == "" || cfg.AI.Model == "" {
+			return fmt.Errorf("set LEARNLOOP_AI_ENDPOINT and LEARNLOOP_AI_MODEL together")
+		}
+		local := u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback()
+		if u.Scheme != "https" && (u.Scheme != "http" || !local) {
+			return fmt.Errorf("AI endpoint must use HTTPS or local HTTP")
+		}
+	}
 	if cfg.Server.Port < 1 || cfg.Server.Port > 65535 {
 		return fmt.Errorf("server port must be between 1 and 65535")
 	}

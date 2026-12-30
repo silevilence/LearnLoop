@@ -102,3 +102,9 @@ Contents 和 Packages。[发布工作流](.github/workflows/release.yml) 会构�
 ```
 
 `answer` 从 0 开始，`location` 可以是 `body`（正文）、`lab`（有实验）或 `image`（有插图）。预览会标出缺项、同考点重复题干和无效引用。确认时只添加合格题，不改旧答卷。只有一道题的考点补齐不同题后可恢复复测。
+
+### 可选的 AI 编写助手
+
+默认关闭。不配置时，手工创建、练习、复测和导入均可用。需要时，在服务端设置环境变量 `LEARNLOOP_AI_ENDPOINT`（兼容 Chat Completions 的完整 POST 地址）、`LEARNLOOP_AI_MODEL` 和按需使用的 `LEARNLOOP_AI_TOKEN`。远程地址使用 HTTPS，回环地址可使用 HTTP。密钥只从服务端环境变量读取。此功能会使用服务端配置的模型额度，请只在可信访问范围内开放。
+
+在自建课程里展开 AI 编写，选取笔记或粘贴摘录，核对目标主机与将要发送的内容。仅在点击生成后请求模型。接口需返回 `choices[0].message.content`，内容为结构化课程 JSON。生成的内容可填入编辑器或只追加变式。生成时不入库，发布需本人核对，模型不可替你确认。

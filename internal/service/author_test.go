@@ -21,9 +21,9 @@ func TestStudyCustomLesson(t *testing.T) {
 	tr.do(StudyCommand{})
 	draft := authorSample()
 	draft.Link = "javascript:invalid"
-	tr.reject(StudyCommand{Action: "publish", Draft: draft})
+	tr.reject(StudyCommand{Action: "publish", Confirmed: true, Draft: draft})
 	draft = authorSample()
-	view := tr.do(StudyCommand{Action: "publish", Draft: draft})
+	view := tr.do(StudyCommand{Action: "publish", Confirmed: true, Draft: draft})
 	if view.Course != "personal" || len(view.Lessons) != 1 || view.Lessons[0].Warmup.ID == "" || len(view.Lessons[0].Questions) != 0 {
 		t.Fatal("unexpected public lesson")
 	}
@@ -57,7 +57,7 @@ func TestStudyValidateCustom(t *testing.T) {
 	} {
 		d := authorSample()
 		invalid(d)
-		tr.reject(StudyCommand{Action: "publish", Draft: d})
+		tr.reject(StudyCommand{Action: "publish", Confirmed: true, Draft: d})
 	}
 }
 
@@ -67,7 +67,7 @@ func TestStudyBankPreviewAndApply(t *testing.T) {
 	item := draft.Questions[1]
 	item.Source = "作者第一次校对"
 	draft.Questions = draft.Questions[:1]
-	view := tr.do(StudyCommand{Action: "publish", Draft: draft})
+	view := tr.do(StudyCommand{Action: "publish", Confirmed: true, Draft: draft})
 	lesson := view.Current
 	tr.do(StudyCommand{Action: "open", Lesson: lesson})
 	a := tr.submit(1)

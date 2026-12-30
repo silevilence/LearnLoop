@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"learnloop/internal/config"
 	"learnloop/internal/course"
 	"learnloop/internal/model"
 	"learnloop/internal/repository"
@@ -17,33 +18,37 @@ type StudyRepository interface {
 	SaveStudy(context.Context, model.StudyPlan) error
 }
 type StudyService struct {
-	repo StudyRepository
-	now  func() time.Time
+	ai       config.AIConfig
+	provider *Provider
+	repo     StudyRepository
+	now      func() time.Time
 }
 
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
-	Paper    *PaperInput   `json:"paper"`
-	Bank     []BankInput   `json:"bank"`
-	Draft    *course.Draft `json:"draft"`
-	Goal     *model.Goal   `json:"goal"`
-	Minutes  int           `json:"minutes"`
-	Kind     string        `json:"kind"`
-	Texts    []string      `json:"texts"`
-	Point    string        `json:"point"`
-	Mark     string        `json:"mark"`
-	Note     string        `json:"note"`
-	Attempt  string        `json:"attempt"`
-	Choice   *int          `json:"choice"`
-	Action   string        `json:"action"`
-	Revision int           `json:"revision"`
-	Course   string        `json:"course"`
-	Lesson   string        `json:"lesson"`
-	Step     string        `json:"step"`
-	Params   []int         `json:"params"`
+	Confirmed bool          `json:"confirmed"`
+	Paper     *PaperInput   `json:"paper"`
+	Bank      []BankInput   `json:"bank"`
+	Draft     *course.Draft `json:"draft"`
+	Goal      *model.Goal   `json:"goal"`
+	Minutes   int           `json:"minutes"`
+	Kind      string        `json:"kind"`
+	Texts     []string      `json:"texts"`
+	Point     string        `json:"point"`
+	Mark      string        `json:"mark"`
+	Note      string        `json:"note"`
+	Attempt   string        `json:"attempt"`
+	Choice    *int          `json:"choice"`
+	Action    string        `json:"action"`
+	Revision  int           `json:"revision"`
+	Course    string        `json:"course"`
+	Lesson    string        `json:"lesson"`
+	Step      string        `json:"step"`
+	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	AI        *Provider                       `json:"ai,omitempty"`
 	Exam      *ExamView                       `json:"exam,omitempty"`
 	Exams     []model.ExamResult              `json:"exams,omitempty"`
 	Preview   []BankRow                       `json:"preview,omitempty"`
@@ -66,7 +71,7 @@ type StudyView struct {
 	Today     string                          `json:"today"`
 }
 
-func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
+func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
 	d := p.Data
 	v := StudyView{TaskID: task.ID, Title: task.Title, Revision: p.Revision, Course: d.Course, Progress: d.Progress, Current: d.Current, Today: now.Format(time.DateOnly), Lessons: []course.Lesson{}}
 	v.ServerNow = now.UnixMilli()
@@ -76,6 +81,7 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		return v
 	}
 	v.Exams = d.Exams
+	v.AI = s.provider
 	for _, lesson := range d.Lessons {
 		lesson.Questions = nil
 		v.Lessons = append(v.Lessons, lesson)
@@ -115,13 +121,13 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 		plan.NewAnswers = nil
 	}
 	if c.Action == "collect" {
-		return studyView(task, plan, now), nil
+		return s.studyView(task, plan, now), nil
 	}
 	if c.Action == "" || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
-		return studyView(task, plan, now), nil
+		return s.studyView(task, plan, now), nil
 	}
 	if repeatedSubmission(plan.History, c) {
-		return studyView(task, plan, now), nil
+		return s.studyView(task, plan, now), nil
 	}
 	if plan.Revision != c.Revision {
 		return StudyView{}, repository.ErrStudyConflict
@@ -130,7 +136,7 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 		return StudyView{}, ErrInvalidInput
 	}
 	if c.Action == "previewBank" {
-		v := studyView(task, plan, now)
+		v := s.studyView(task, plan, now)
 		v.Preview, err = previewBank(&plan.Data, c.Bank)
 		return v, err
 	}
@@ -141,7 +147,7 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if err := s.repo.SaveStudy(ctx, plan); err != nil {
 		return StudyView{}, fmt.Errorf("persist workspace: %w", err)
 	}
-	return studyView(task, plan, now), nil
+	return s.studyView(task, plan, now), nil
 }
 func findLesson(d *model.StudyData, id string) *course.Lesson {
 	for i := range d.Lessons {
@@ -174,7 +180,7 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 	case "importBank":
 		return importBank(d, c.Bank)
 	case "publish":
-		if c.Draft == nil {
+		if c.Draft == nil || !c.Confirmed {
 			return ErrInvalidInput
 		}
 		l, err := c.Draft.Build()

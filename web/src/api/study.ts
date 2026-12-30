@@ -102,6 +102,7 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  ai?: { host: string; model: string }
   exam?: Exam
   exams?: ExamResult[]
   preview?: BankRow[]
@@ -168,7 +169,7 @@ export type Command =
   | { action: 'startExam'; minutes: number }
   | { action: 'saveExam' | 'finishExam'; attempt: string; paper: PaperInput }
   | { action: 'previewBank' | 'importBank'; bank: unknown[] }
-  | { action: 'publish'; draft: Draft }
+  | { action: 'publish'; draft: Draft; confirmed: true }
   | { action: 'setGoal'; goal: Goal | null }
   | { action: 'diagnose' | 'skip'; lesson: string }
   | { action: 'startWriting'; kind: WritingKind; minutes?: number }
@@ -215,6 +216,14 @@ export interface TodayStudy {
   due?: string
 }
 export const studyApi = {
+  assist: (
+    task: string,
+    input: { source: string; text: string; target: 'lesson' | 'variants' },
+  ) =>
+    request<Draft>(path(task) + '/draft', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   today: () => request<TodayStudy[]>('/study/today'),
   load: (id: string) => request<Study>(path(id)),
   save: (study: Study, command: Command) =>
