@@ -8,9 +8,26 @@
 2. 暖身先选 4，拖动出口，切换文字模式，保存后刷新。暖身不产生错题。标记学完时应显示「已学 · 待练」。
 3. 直接练习 A，选 9，确认提交。打开「回到原图」，看 A→M、S→B 两段。出口调成 6、7、9 时，每分钟最多送出 6、7、7 箱。出口为 7 时，两条支路和出口同时到达上限。
 4. 写下错因，回到错题本，按考点筛选。重开 A，做订正题 B，选择「两者同时」。当天仍能看到原答 9，次日有一组复测。
-5. 在服务器的下一个自然日从看板点「去复测」。交卷前「隔日复盘」应显示未完成 1 组。无提示完成新题 C 后，展开复盘，分别回看 A、B、C。若有两个独立任务，可让一个选 9、另一个选 6，核对两条不同的复习安排。
+5. 日常使用时从看板点「去复测」。打开「隔日复盘」可分别回看 A、B、C。开发验收直接运行下方用例。
 
 [桌面学习路线](examples/study-route.png) · [手机宽度下的原图实验](examples/flow-review.png)
+
+## 跨日自动化验收
+
+在仓库根目录运行下面两条命令。测试时钟只作用于测试实例，日常复习仍按服务端自然日安排。
+
+```sh
+go test ./internal/service -run 'TestStudy(NextDayReplay|DueGroupsBudget|AcrossDays|CustomLesson|BankPreviewAndApply|HintCannotRecycle)' -count=1
+npm --prefix web test -- --run src/pages/study/RetentionReport.test.tsx src/pages/study/retention.test.ts
+```
+
+| 场景 | 通过条件 |
+| --- | --- |
+| [跨年换题](../internal/service/study_replay_test.go) | 12 月 31 日 23:59:59，A 选 9 答错，B 订正答对。测试时钟前进一秒，看板推荐一组复测，换到无提示的 C。选 9 再错则 1 月 2 日重练，选 6 答对则 1 月 4 日再测。两种情况下原答、订正和备注都不变。 |
+| 每日 20 分钟 | 6 组到期，优先数据流图。安排 4 组各 5 分钟的复测，剩下 2 组和 1 个案例共 25 分钟顺延。 |
+| [隔日复盘](../web/src/pages/study/RetentionReport.test.tsx) | 3 组中 1 组独立答对、1 组再次答错、1 组只看提示后作答。显示通过率 50%、已交 2 组、未完成 1 组。能从「当天改对，隔日仍错」逐一找到首答、订正和变式答卷。 |
+
+上述数字来自预设测试用例，只验证调度、答卷与统计口径。
 
 ## 交付范围与验证方式
 
@@ -31,6 +48,6 @@
 
 ### 自动检查
 
-- `npm test`、`npm run build`、`go vet ./...`、`golangci-lint run ./...`、前端格式与 ESLint 检查通过。Go 顶层测试 58 个，前端 19 个文件、84 个测试。
-- 跨包统计 Go `internal` 语句覆盖率 85.00%，其中 service 85.44%、repository 80.70%、课程内容 95.54%。前端语句覆盖率 94.85%，互动学习页面 96.72%。[CI 检查](../.github/workflows/checks.yml)已在本地核对命令与阈值，未向远程推送或触发工作流。
+- `npm test`、`npm run build`、`go vet ./...`、`golangci-lint run ./...`、前端格式与 ESLint 检查通过。Go 顶层测试 60 个，前端 20 个文件、85 个测试。
+- 跨包统计 Go `internal` 语句覆盖率 85.21%，其中 service 85.77%、repository 80.70%、课程内容 95.54%。前端语句覆盖率 94.86%，互动学习页面 96.75%。[CI 检查](../.github/workflows/checks.yml)已在本地核对命令与阈值，未向远程推送或触发工作流。
 - 构建仍提示既有 Markdown 编辑器分块超过 500 kB。课程仅覆盖部分考点，内置模拟卷重复使用同一套原创题，不据此推断正式考试成绩。
