@@ -31,6 +31,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Limit     int           `json:"limit"`
 	Confirmed bool          `json:"confirmed"`
 	Paper     *PaperInput   `json:"paper"`
 	Bank      []BankInput   `json:"bank"`
@@ -214,6 +215,12 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "dailyLimit":
+		if !inProgram(d) || c.Limit < 1 || c.Limit > maxDailyLimit {
+			return ErrInvalidInput
+		}
+		d.Program.DailyLimit = c.Limit
+		return nil
 	case "startTopic":
 		return startTopic(d, c, now)
 	case "prepare":

@@ -32,9 +32,10 @@ type StudyData struct {
 }
 
 type Program struct {
-	Edition  string
-	Active   bool
-	Unmapped []string
+	DailyLimit int
+	Edition    string
+	Active     bool
+	Unmapped   []string
 }
 
 // LibraryItem lives in one task. The answer and rubric never appear in its index.

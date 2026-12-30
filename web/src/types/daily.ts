@@ -7,7 +7,24 @@ export interface SubjectOption {
   attempt?: string
 }
 export interface DailyView {
+  limit?: number
+  minutes?: number
+  proposed?: DailyItem[]
   day: string
   eligible: string[]
   subjects: SubjectOption[]
+}
+
+export interface DailyItem {
+  key: string
+  kind: WritingKind | 'resume' | 'first' | 'extra' | 'review'
+  target: string
+  part?: number
+  title: string
+  minutes: number
+  reason: string
+  attempt?: string
+  version?: number
+  repeat?: boolean
+  done?: boolean
 }

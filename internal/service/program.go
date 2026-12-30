@@ -47,7 +47,11 @@ func prepareProgram(p *model.StudyPlan) error {
 			refreshReview(d, l)
 		}
 	}
-	program := &model.Program{Active: true, Edition: s.Version}
+	program := d.Program
+	if program == nil {
+		program = &model.Program{}
+	}
+	program.Active, program.Edition = true, s.Version
 	for _, a := range p.History {
 		if _, ok := s.Lookup(a.Lesson); !ok && !slices.Contains(program.Unmapped, a.Lesson) {
 			program.Unmapped = append(program.Unmapped, a.Lesson)

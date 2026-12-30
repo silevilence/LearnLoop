@@ -206,6 +206,7 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | { action: 'dailyLimit'; limit: number }
   | { action: 'prepare' | 'leaveProgram' }
   | { action: 'withdrawBank'; attempt: string; note: string }
   | { action: 'startPrivate'; attempt: string }

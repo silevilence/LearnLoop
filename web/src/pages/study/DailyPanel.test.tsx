@@ -32,3 +32,37 @@ it('日练空进度只推荐课程，学完即可首答', () => {
   fireEvent.click(screen.getByRole('button', { name: '首答 起步' }))
   expect(send).toHaveBeenCalledWith({ action: 'open', lesson: 'flow' })
 })
+
+it('显示入选理由并调整题量', () => {
+  const send = vi.fn().mockResolvedValue(undefined)
+  const data = sampleStudy({
+    daily: {
+      day,
+      eligible: ['flow'],
+      subjects: [],
+      limit: 5,
+      minutes: 5,
+      proposed: [
+        {
+          key: 'q:flow',
+          kind: 'first',
+          target: 'flow',
+          title: '起步',
+          reason: '今天新学',
+          minutes: 5,
+        },
+      ],
+    },
+  })
+  render(
+    <MemoryRouter>
+      <DailyPanel busy={false} send={send} data={data} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/今天新学/)).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('每日题量上限'), {
+    target: { value: '3' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: '调整题量' }))
+  expect(send).toHaveBeenCalledWith({ action: 'dailyLimit', limit: 3 })
+})

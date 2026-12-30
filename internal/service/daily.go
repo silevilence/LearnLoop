@@ -18,9 +18,12 @@ type SubjectOption struct {
 }
 
 type DailyView struct {
-	Day      string          `json:"day"`
-	Eligible []string        `json:"eligible"`
-	Subjects []SubjectOption `json:"subjects"`
+	Limit    int               `json:"limit"`
+	Proposed []model.DailyItem `json:"proposed"`
+	Minutes  int               `json:"minutes"`
+	Day      string            `json:"day"`
+	Eligible []string          `json:"eligible"`
+	Subjects []SubjectOption   `json:"subjects"`
 }
 
 func acquired(taskID string, d model.StudyData, history []model.StudyAnswer) map[string]bool {
@@ -82,6 +85,11 @@ func dayEligibility(p model.StudyPlan, history []model.StudyAnswer, v StudyView)
 			view.Subjects = append(view.Subjects, opt)
 		}
 	}
+	view.Limit = d.Program.DailyLimit
+	if view.Limit == 0 {
+		view.Limit = defaultDailyLimit
+	}
+	propose(d, history, view)
 	return view
 }
 

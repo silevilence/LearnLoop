@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/stretchr/testify/require"
 	"learnloop/internal/analyst"
+	"learnloop/internal/course"
 	"learnloop/internal/model"
 	"slices"
 	"testing"
@@ -75,4 +76,58 @@ func TestDailySubjectRequirements(t *testing.T) {
 	v = tr.do(StudyCommand{Action: "handIn", Attempt: w.ID, Texts: []string{"a", "b", "c", "d", "e"}})
 	require.True(t, has("paragraph", "E2-a", 0))
 	require.False(t, has("outline", "E2-a", 0))
+}
+
+func TestDayComposition(t *testing.T) {
+	tr := newTrial(t)
+	tr.prepare()
+	tr.learn("flow", "route", "tree", "design")
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	tr.answer(false)
+	tr.do(StudyCommand{Action: "open", Lesson: "tree"})
+	tr.answer(true)
+	tr.advance(1)
+	v := tr.do(StudyCommand{Action: "dailyLimit", Limit: 2})
+	require.Len(t, v.Daily.Proposed, 2)
+	require.Equal(t, "review", v.Daily.Proposed[0].Kind)
+	require.Equal(t, "flow", v.Daily.Proposed[0].Target)
+	require.Equal(t, "first", v.Daily.Proposed[1].Kind)
+	require.Equal(t, 10, v.Daily.Minutes)
+	require.Equal(t, v.Daily, tr.do(StudyCommand{}).Daily)
+	tr.reject(StudyCommand{Action: "dailyLimit", Limit: 0})
+	tr.reject(StudyCommand{Action: "dailyLimit", Limit: 31})
+	tr.do(StudyCommand{Action: "open", Lesson: "design"})
+	v = tr.do(StudyCommand{})
+	require.Equal(t, "resume", v.Daily.Proposed[0].Kind)
+	require.Equal(t, v.Open.ID, v.Daily.Proposed[0].Attempt)
+	require.Equal(t, "flow", v.Daily.Proposed[1].Target)
+	tr.answer(true)
+	v = tr.do(StudyCommand{Action: "dailyLimit", Limit: 10})
+	seen := map[string]bool{}
+	for _, item := range v.Daily.Proposed {
+		require.False(t, seen[item.Target])
+		seen[item.Target] = true
+		require.NotEmpty(t, item.Reason)
+	}
+	require.NotContains(t, seen, "design")
+}
+func TestDailyPrioritizesWeaknessWithFixedBudget(t *testing.T) {
+	d := model.StudyData{Lessons: course.Analyst(), Progress: map[string]model.LessonProgress{}}
+	v := DailyView{Eligible: []string{"route", "flow", "tree"}, Day: "2026-12-30"}
+	hs := []model.StudyAnswer{
+		{Lesson: "route", Date: "2026-12-29", Correct: true, Mode: "first"},
+		{Lesson: "tree", Date: "2026-12-29", Correct: false, Mode: "first"},
+		{Lesson: "flow", Date: "2026-12-25", Correct: true, Mode: "first"},
+	}
+	v.Limit = 2
+	propose(d, hs, &v)
+	require.Len(t, v.Proposed, 2)
+	require.Equal(t, "tree", v.Proposed[0].Target)
+	require.Equal(t, "flow", v.Proposed[1].Target)
+	d.Goal = &model.Goal{Weekdays: []int{3}, Minutes: 5}
+	propose(d, hs, &v)
+	require.Len(t, v.Proposed, 1)
+	d.Goal.Weekdays = []int{2}
+	propose(d, hs, &v)
+	require.Empty(t, v.Proposed)
 }

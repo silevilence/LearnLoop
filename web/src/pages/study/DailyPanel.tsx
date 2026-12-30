@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { StudyActions } from './useStudy'
 import { Button } from '../../components/ui/Button'
@@ -5,12 +6,15 @@ import { Button } from '../../components/ui/Button'
 export function DailyPanel({ data, busy, send }: StudyActions) {
   const [, setParams] = useSearchParams()
   const daily = data.daily
+  const [limit, setLimit] = useState(daily?.limit ?? 5)
   if (!daily) return null
   const next =
     data.lessons.find((l) => l.id === data.nextLesson) ??
     data.lessons.find((l) => l.id === data.path?.next) ??
     data.lessons[0]
-  const first = daily.eligible.find((id) => !data.progress[id]?.practiced)
+  const first = daily.proposed
+    ? daily.proposed.find((i) => i.kind === 'first')?.target
+    : daily.eligible.find((id) => !data.progress[id]?.practiced)
   const lesson = data.lessons.find((l) => l.id === first)
   async function begin(id: string) {
     const q = (await send({ action: 'open', lesson: id }))?.open
@@ -44,6 +48,53 @@ export function DailyPanel({ data, busy, send }: StudyActions) {
               </Button>
             )}
           </div>
+          {daily.proposed && (
+            <>
+              <div className="p-study__row">
+                <strong>
+                  建议 {daily.proposed.length} 项 · 约 {daily.minutes} 分钟
+                </strong>
+                <div className="p-study__actions">
+                  <label>
+                    每日题量上限{' '}
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={limit || ''}
+                      className="p-study__number"
+                      onChange={(e) => setLimit(Number(e.target.value))}
+                    />
+                  </label>
+                  <Button
+                    disabled={
+                      busy ||
+                      limit === daily.limit ||
+                      !Number.isInteger(limit) ||
+                      limit < 1 ||
+                      limit > 30
+                    }
+                    onClick={() => void send({ action: 'dailyLimit', limit })}
+                  >
+                    调整题量
+                  </Button>
+                </div>
+              </div>
+              {daily.proposed.map((i) => (
+                <div key={i.key} className="p-study__row">
+                  <div>
+                    <strong>{i.title}</strong>
+                    <small>
+                      {i.reason} · 约 {i.minutes} 分钟
+                    </small>
+                  </div>
+                </div>
+              ))}
+              {!daily.proposed.length && (
+                <p>当前没有适合安排的新题。可继续学习，或查看剩余时间。</p>
+              )}
+            </>
+          )}
         </>
       )}
     </section>
