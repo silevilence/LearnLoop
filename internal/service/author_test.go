@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"os"
 	"testing"
 
 	"learnloop/internal/course"
@@ -120,4 +122,32 @@ func TestStudyHintCannotRecycle(t *testing.T) {
 		t.Error("hinted question can be repeated as independent")
 	}
 	tr.reject(StudyCommand{Action: "review", Lesson: lesson})
+}
+
+func TestStudyExampleBank(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/examples/analyst-flow.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bank []BankInput
+	if err := json.Unmarshal(raw, &bank); err != nil {
+		t.Fatal(err)
+	}
+	tr := newTrial(t)
+	preview := tr.do(StudyCommand{Action: "previewBank", Bank: bank})
+	if len(preview.Preview) != 3 || preview.Revision != 1 {
+		t.Fatalf("preview should have three rows without saving: %+v", preview.Preview)
+	}
+	for _, row := range preview.Preview {
+		if row.Problem != "" {
+			t.Fatalf("%s: %s", row.Source, row.Problem)
+		}
+	}
+	tr.do(StudyCommand{Action: "importBank", Bank: bank})
+	second := tr.do(StudyCommand{Action: "previewBank", Bank: bank})
+	for _, row := range second.Preview {
+		if row.Problem == "" {
+			t.Fatalf("duplicate %s would be added twice", row.Source)
+		}
+	}
 }
