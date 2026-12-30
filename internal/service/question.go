@@ -57,7 +57,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		}
 		mode := "first"
 		for _, prev := range p.History {
-			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" {
+			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" && prev.Mode != "model" {
 				mode = "extra"
 				break
 			}

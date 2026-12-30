@@ -53,6 +53,7 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'mixed' }
   | { action: 'upgrade' }
   | { action: 'note'; attempt: string; note: string }
   | { action: 'correct'; attempt: string }

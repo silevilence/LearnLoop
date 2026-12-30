@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Network } from './Network'
 import type { LabProps } from './FlowLab'
-import { edges, routes, POINTS } from './weighted'
+import { edges, routes, trees, POINTS } from './weighted'
 
 export function WeightedDiagram({
   kind,
@@ -53,7 +53,9 @@ export function WeightedLab({
   const [weights, setWeights] = useState(saved ?? params)
   const [index, setIndex] = useState(5)
   const [compare, setCompare] = useState<string>()
-  const choices = routes(weights)
+  const tree = kind === 'tree'
+  const unit = tree ? '万元' : '公里'
+  const choices = tree ? trees(weights) : routes(weights)
   const best = choices[0]
   const equal = choices.filter((c) => c.total === best.total).length
   const active = choices.find((c) => c.name === compare) ?? best
@@ -90,13 +92,13 @@ export function WeightedLab({
         </Button>
       </div>
       <label className="p-study__range">
-        {edges[index]} · {weights[index]} 公里
+        {edges[index]} · {weights[index]} {unit}
         <input
           type="range"
           min={1}
           max={12}
           value={weights[index]}
-          aria-label="路段长度"
+          aria-label={tree ? '线路造价' : '路段长度'}
           onChange={(e) => {
             setWeights(
               weights.map((w, i) => (i === index ? e.target.valueAsNumber : w)),
@@ -106,11 +108,27 @@ export function WeightedLab({
         />
       </label>
       <div className="p-study__insight" aria-live="polite">
-        <strong>最短 {best.total} 公里</strong>
+        <strong>
+          {tree ? '最低' : '最短'} {best.total} {unit}
+        </strong>
         <p>{best.name}</p>
-        {equal > 1 && <p>{equal} 条路线并列最短</p>}
+        {equal > 1 && (
+          <p>
+            {equal}
+            {tree ? ' 种方案同为最低价' : ' 条路线并列最短'}
+          </p>
+        )}
+        {active.total > best.total && (
+          <p>
+            当前方案{tree ? '多花' : '多走'} {active.total - best.total} {unit}
+          </p>
+        )}
       </div>
-      <p>点选路线，在图中对照每段距离。</p>
+      <p>
+        {tree
+          ? '点选不同的连通方案，比较总造价。'
+          : '点选路线，在图中对照每段距离。'}
+      </p>
       <div className="p-study__actions">
         {choices.map((c) => (
           <Button
@@ -118,7 +136,7 @@ export function WeightedLab({
             variant={active === c && !initial ? 'primary' : 'secondary'}
             onClick={() => setCompare(c.name)}
           >
-            {c.name} · {c.total} 公里
+            {c.name} · {c.total} {unit}
           </Button>
         ))}
       </div>

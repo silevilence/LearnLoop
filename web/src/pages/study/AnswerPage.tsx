@@ -8,6 +8,19 @@ import { Diagram } from './Experiment'
 import { Revisit } from './Mistakes'
 import type { StudyActions } from './useStudy'
 
+export function MixedButton({ busy, send }: StudyActions) {
+  const [, setParams] = useSearchParams()
+  async function begin() {
+    const result = await send({ action: 'mixed' })
+    if (result?.open) setParams({ answer: result.open.id })
+  }
+  return (
+    <Button disabled={busy} onClick={() => void begin()}>
+      图论混合练习 · 判断模型
+    </Button>
+  )
+}
+
 export function PracticeButton({
   data,
   busy,
@@ -161,8 +174,13 @@ function AnswerResult({
       <div className="p-study__actions">
         <Link to={'?lesson=' + a.lesson} className="c-button">
           回到课程
+          {a.kind === 'model' &&
+            ' · ' + actions.data.lessons.find((l) => l.id === a.lesson)?.title}
         </Link>
         <PracticeButton {...actions} lesson={a.lesson} />
+        {a.kind === 'model' && !actions.data.open && (
+          <MixedButton {...actions} />
+        )}
       </div>
     </section>
   )

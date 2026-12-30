@@ -8,7 +8,7 @@ import { LessonLab } from './LessonLab'
 import { Mistakes } from './Mistakes'
 import { ReviewPanel } from './ReviewPanel'
 import { RetentionReport } from './RetentionReport'
-import { AnswerPage, PracticeButton } from './AnswerPage'
+import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
 export function StudyPage() {
   const { taskId = '' } = useParams()
@@ -85,6 +85,9 @@ function CourseList({ data, busy, send }: StudyActions) {
         <Link className="c-button" to="?mistakes=all">
           错题本
         </Link>
+        {data.course === 'analyst' &&
+          data.lessons.some((l) => l.id === 'tree') &&
+          !data.open && <MixedButton data={data} busy={busy} send={send} />}
         <p>按已收录的小节统计，学完后可以继续做题。</p>
         {data.available?.length && (
           <Button

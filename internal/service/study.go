@@ -138,6 +138,9 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 		}
 		return nil
 	}
+	if c.Action == "mixed" {
+		return openMixed(p)
+	}
 	if c.Action == "correct" || c.Action == "note" {
 		return revisit(p, c)
 	}

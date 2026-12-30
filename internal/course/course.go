@@ -31,7 +31,7 @@ type Question struct {
 	Focus       []string `json:"focus"`
 }
 
-func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson()} }
+func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson(), treeLesson()} }
 func Validate(l Lesson) error {
 	if l.ID == "" || l.Title == "" || l.Version < 1 || l.Source == "" || len(l.Questions) == 0 {
 		return fmt.Errorf("课程信息不完整")
@@ -50,7 +50,7 @@ func Validate(l Lesson) error {
 			}
 			choices[opt] = true
 		}
-		if count := map[string]int{"flow": 5, "route": 6}[l.Kind]; count > 0 {
+		if count := map[string]int{"flow": 5, "route": 6, "tree": 6}[l.Kind]; count > 0 {
 			if len(q.Params) != count {
 				return fmt.Errorf("题目 %s 需要 %d 个参数", q.ID, count)
 			}

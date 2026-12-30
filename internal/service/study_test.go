@@ -226,3 +226,28 @@ func TestStudyUpgradeInPlace(t *testing.T) {
 		t.Fatal("route review not independent")
 	}
 }
+
+func TestStudyMixedModels(t *testing.T) {
+	tr := newTrial(t)
+	groups := map[string]bool{}
+	for i := 0; i < 3; i++ {
+		q := tr.do(StudyCommand{Action: "mixed"}).Open
+		if q.Kind != "model" || len(q.Options) != 3 {
+			t.Fatal("not a model choice")
+		}
+		answer := map[string]int{"flow": 0, "route": 1, "tree": 2}[q.Lesson]
+		tr.submit((answer + 1) % 3)
+		groups[q.Lesson] = true
+	}
+	if len(groups) != 3 || len(tr.state.Reviews) != 3 {
+		t.Fatal("missing mixed group")
+	}
+	tr.advance(1)
+	for _, id := range []string{"tree", "route", "flow"} {
+		q := tr.do(StudyCommand{Action: "review", Lesson: id}).Open
+		if q.Lesson != id || q.Kind != id || len(q.Params) == 0 {
+			t.Fatal("model mistake cannot return to the corresponding lesson")
+		}
+		tr.submit(0)
+	}
+}

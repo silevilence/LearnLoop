@@ -12,7 +12,8 @@ export function Diagram({ kind, question, focus }: Props) {
   if (!params) return null
   const props = { params, highlight: focus?.split(',') }
   if (kind === 'flow') return <FlowDiagram {...props} />
-  if (kind === 'route') return <WeightedDiagram kind={kind} {...props} />
+  if (kind === 'route' || kind === 'tree')
+    return <WeightedDiagram kind={kind} {...props} />
   return null
 }
 export function Experiment({
@@ -23,7 +24,7 @@ export function Experiment({
   const params = question.params
   if (!params) return null
   if (kind === 'flow') return <FlowLab params={params} {...props} />
-  if (kind === 'route')
+  if (kind === 'route' || kind === 'tree')
     return <WeightedLab params={params} kind={kind} {...props} />
   return null
 }
