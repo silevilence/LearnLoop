@@ -270,6 +270,17 @@ func (s *PracticeService) History(ctx context.Context, id string) ([]model.Pract
 	return instances, changes, nil
 }
 
+func (s *PracticeService) practiceInstance(ctx context.Context, practiceID, instanceID string) (model.PracticeInstance, error) {
+	instance, err := s.repository.GetInstance(ctx, instanceID)
+	if err != nil {
+		return model.PracticeInstance{}, fmt.Errorf("get practice instance: %w", err)
+	}
+	if instance.PracticeID != practiceID {
+		return model.PracticeInstance{}, fmt.Errorf("%w: 这份记录不属于当前练习", ErrInvalidInput)
+	}
+	return instance, nil
+}
+
 func (s *PracticeService) Start(ctx context.Context, practiceID, instanceID string) (StartedPractice, error) {
 	practice, err := s.Get(ctx, practiceID)
 	if err != nil {
@@ -277,10 +288,7 @@ func (s *PracticeService) Start(ctx context.Context, practiceID, instanceID stri
 	}
 	var instance model.PracticeInstance
 	if instanceID != "" {
-		instance, err = s.repository.GetInstance(ctx, instanceID)
-		if err == nil && instance.PracticeID != practiceID {
-			return StartedPractice{}, fmt.Errorf("%w: instance does not belong to practice", ErrInvalidInput)
-		}
+		instance, err = s.practiceInstance(ctx, practiceID, instanceID)
 	} else {
 		instance, err = s.nextPendingInstance(ctx, practiceID)
 	}
@@ -347,8 +355,8 @@ func (s *PracticeService) SubmitTable(ctx context.Context, practiceID, instanceI
 	if practice.Type != model.PracticeTypeTable {
 		return SubmissionResult{}, fmt.Errorf("%w: this is not a table practice", ErrInvalidInput)
 	}
-	instance, err := s.repository.GetInstance(ctx, instanceID)
-	if err != nil || instance.PracticeID != practiceID {
+	instance, err := s.practiceInstance(ctx, practiceID, instanceID)
+	if err != nil {
 		return SubmissionResult{}, fmt.Errorf("get table practice instance: %w", err)
 	}
 	if instance.Status != model.PracticeInstancePending {
@@ -402,8 +410,8 @@ func (s *PracticeService) SubmitOffline(ctx context.Context, practiceID, instanc
 	if practice.Type != model.PracticeTypeOffline {
 		return model.PracticeInstance{}, fmt.Errorf("%w: this is not an offline practice", ErrInvalidInput)
 	}
-	instance, err := s.repository.GetInstance(ctx, instanceID)
-	if err != nil || instance.PracticeID != practiceID {
+	instance, err := s.practiceInstance(ctx, practiceID, instanceID)
+	if err != nil {
 		return model.PracticeInstance{}, fmt.Errorf("get offline practice instance: %w", err)
 	}
 	if instance.Status != model.PracticeInstancePending {
@@ -426,8 +434,8 @@ func (s *PracticeService) SubmitOffline(ctx context.Context, practiceID, instanc
 }
 
 func (s *PracticeService) RescheduleTomorrow(ctx context.Context, practiceID, instanceID string) (model.PracticeInstance, error) {
-	instance, err := s.repository.GetInstance(ctx, instanceID)
-	if err != nil || instance.PracticeID != practiceID {
+	instance, err := s.practiceInstance(ctx, practiceID, instanceID)
+	if err != nil {
 		return model.PracticeInstance{}, fmt.Errorf("get instance for reschedule: %w", err)
 	}
 	if instance.Status != model.PracticeInstanceCompleted || instance.Passed == nil || *instance.Passed {
