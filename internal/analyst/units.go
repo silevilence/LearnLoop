@@ -35,6 +35,7 @@ func Lessons() ([]course.Lesson, error) {
 		statesUnit(),
 		criticalUnit(),
 		accessUnit(),
+		feasibilityUnit(),
 	}
 	lessons := make([]course.Lesson, 0, len(units))
 	for _, u := range units {
