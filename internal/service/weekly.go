@@ -10,7 +10,7 @@ import (
 )
 
 func dayLimit(g *model.Goal, at time.Time) int {
-	if !slices.Contains(g.Weekdays, int(at.Weekday())) {
+	if g.Paused || slices.Contains(g.Leave, at.Format(time.DateOnly)) || !slices.Contains(g.Weekdays, int(at.Weekday())) {
 		return 0
 	}
 	if g.LongDay != nil && int(at.Weekday()) == *g.LongDay {
@@ -143,6 +143,9 @@ func planWritingWeek(d *model.StudyData, a *Agenda, now time.Time, queue []ranke
 	for i := 1; i <= 7; i++ {
 		at := now.AddDate(0, 0, i)
 		day := at.Format(time.DateOnly)
+		if d.Goal.ExamDate != "" && day >= d.Goal.ExamDate {
+			break
+		}
 		m := dayLimit(d.Goal, at)
 		for _, r := range d.Reviews {
 			if r.Due == day {

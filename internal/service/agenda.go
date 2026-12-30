@@ -49,6 +49,11 @@ func setGoal(p *model.StudyPlan, g *model.Goal) error {
 			return ErrInvalidInput
 		}
 	}
+	for i, day := range g.Leave {
+		if _, err := time.Parse(time.DateOnly, day); err != nil || slices.Contains(g.Leave[:i], day) {
+			return ErrInvalidInput
+		}
+	}
 	if g.LongDay != nil && (!inProgram(d) || !slices.Contains(g.Weekdays, *g.LongDay) || g.LongMinutes < max(120, g.Minutes) || g.LongMinutes > 1440) || g.LongDay == nil && g.LongMinutes != 0 {
 		return ErrInvalidInput
 	}
@@ -64,6 +69,9 @@ func setGoal(p *model.StudyPlan, g *model.Goal) error {
 		l := d.Progress[a.Lesson]
 		l.Practiced = true
 		d.Progress[a.Lesson] = l
+	}
+	if inProgram(d) {
+		d.Program.Change = goalChange(d.Goal, g)
 	}
 	d.Goal = g
 	return nil

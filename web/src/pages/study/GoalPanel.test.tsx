@@ -84,3 +84,41 @@ it('全文待安排并可指定长学习日', () => {
     expect.any(String),
   )
 })
+
+it('区分总时长缺口与连续时段不够，允许请假与暂停', () => {
+  const send = vi.fn()
+  const data = sampleStudy({
+    daily: { day: '2026-12-30', subjects: [], eligible: [] },
+    forecast: {
+      reason: '考试日调整',
+      days: 7,
+      required: 720,
+      available: 730,
+      gap: 0,
+      dated: true,
+      mockMinutes: 720,
+      blocked: 240,
+      unplaced: [{ name: '甲卷 · 连考', minutes: 240 }],
+    },
+  })
+  render(
+    <MemoryRouter>
+      <GoalPanel data={data} busy={false} send={send} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/还需安排 240 分钟/)).toBeVisible()
+  fireEvent.click(screen.getByText(/设置备考计划/))
+  fireEvent.change(screen.getByLabelText('请假日期'), {
+    target: { value: '2026-12-31' },
+  })
+  fireEvent.click(screen.getByText('加入请假'))
+  fireEvent.click(screen.getByLabelText(/暂停计划/))
+  fireEvent.click(screen.getByText('保存计划'))
+  expect(send).toHaveBeenCalledWith(
+    {
+      action: 'setGoal',
+      goal: expect.objectContaining({ paused: true, leave: ['2026-12-31'] }),
+    },
+    expect.any(String),
+  )
+})

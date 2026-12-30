@@ -32,6 +32,7 @@ type StudyData struct {
 }
 
 type Program struct {
+	Change     string
 	Drill      *Drill
 	Log        []DailyLog
 	DailyLimit int

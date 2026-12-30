@@ -54,6 +54,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Forecast   *Forecast                       `json:"forecast,omitempty"`
 	Daily      *DailyView                      `json:"daily,omitempty"`
 	Coverage   []ProgressRow                   `json:"coverage,omitempty"`
 	Path       *StudyPath                      `json:"path,omitempty"`
@@ -137,6 +138,9 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		v.History = []model.StudyAnswer{}
 	}
 	v.Daily = dayEligibility(p, v.History, v)
+	if v.Path != nil && d.Goal != nil {
+		v.Forecast = forecast(d, v, now)
+	}
 	return v
 }
 func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand) (StudyView, error) {

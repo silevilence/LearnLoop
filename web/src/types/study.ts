@@ -79,7 +79,27 @@ export interface Writing {
   focus?: string
   items: { prompt: string; text: string; points?: RubricPoint[] }[]
 }
+export interface Allocation {
+  name: string
+  target?: string
+  day?: string
+  minutes: number
+}
+export interface Forecast {
+  dated: boolean
+  days: number
+  required: number
+  available: number
+  gap: number
+  reason: string
+  mockMinutes: number
+  blocked: number
+  placed?: Allocation[]
+  unplaced?: Allocation[]
+}
 export interface Goal {
+  paused?: boolean
+  leave?: string[]
   longDay?: number
   longMinutes?: number
   examDate: string
@@ -133,6 +153,7 @@ export interface Study {
   exams?: ExamResult[]
   preview?: BankRow[]
   goal?: Goal
+  forecast?: Forecast
   agenda?: {
     limit?: number
     long?: Step[]

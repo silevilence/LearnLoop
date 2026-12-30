@@ -1,3 +1,4 @@
+import { ForecastPanel, LeaveSettings } from './ForecastPanel'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -88,15 +89,19 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
             )}
           </div>
           <p>
-            {agenda.rest
-              ? '今天是休息日，可以自行加练。'
-              : '预算 ' +
-                (agenda.limit ?? data.goal?.minutes) +
-                ' 分钟 · 已用约 ' +
-                agenda.spent +
-                ' 分钟 · 接下来 ' +
-                agenda.planned +
-                ' 分钟'}
+            {data.goal?.paused
+              ? '当前计划已暂停。'
+              : data.goal?.leave?.includes(data.today)
+                ? '今天已请假，原定复习日期保留。'
+                : agenda.rest
+                  ? '今天是休息日，可以自行加练。'
+                  : '预算 ' +
+                    (agenda.limit ?? data.goal?.minutes) +
+                    ' 分钟 · 已用约 ' +
+                    agenda.spent +
+                    ' 分钟 · 接下来 ' +
+                    agenda.planned +
+                    ' 分钟'}
           </p>
           {agenda.steps.length > 0 && (
             <div className="p-study__actions">
@@ -139,6 +144,7 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
           )}
         </>
       )}
+      {data.forecast && <ForecastPanel value={data.forecast} />}
       <details>
         <summary>
           {agenda ? '调整计划与优先项' : '设置备考计划'} · 课前短测
@@ -233,6 +239,7 @@ export function GoalPanel({ data, busy, send }: StudyActions) {
               )}
             </div>
           )}
+          {data.daily && <LeaveSettings goal={goal} change={setGoal} />}
           <label>
             优先项{' '}
             <select
