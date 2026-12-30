@@ -11,6 +11,7 @@ func TestEssayTopics(t *testing.T) {
 	for _, pair := range []struct{ area, first, second, check1, check2 string }{
 		{"E1", "需求变化下的范围决策", "迭代交付与验收", "项目动作", "实际结果"},
 		{"E2", "订单数据模型取舍", "历史订单迁移", "约束依据", "对账证据"},
+		{"E3", "网络容量规划", "故障切换与业务可用性", "规模依据", "验证指标"},
 	} {
 		t.Run(pair.area, func(t *testing.T) {
 			tr := newTrial(t)

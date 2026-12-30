@@ -23,6 +23,7 @@ func Topics() []Topic {
 	topics = append(topics, cpsCases()...)
 	topics = append(topics, essay1()...)
 	topics = append(topics, essay2()...)
+	topics = append(topics, essay3()...)
 	return topics
 }
 
