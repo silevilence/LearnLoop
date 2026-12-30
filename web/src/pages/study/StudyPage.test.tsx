@@ -112,3 +112,46 @@ it('恢复未交卷，确认后提交并展示原始解析', async () => {
   fireEvent.click(screen.getByText('确认提交'))
   expect(await screen.findByText('两路相加')).toBeVisible()
 })
+
+it('错题回到原图并保留考点筛选', async () => {
+  const q = {
+    prompt: '扩宽出口？',
+    id: 'A',
+    params: [6, 4, 3, 5, 9],
+    answer: 0,
+    options: ['7', '9'],
+    feedback: ['正确', '只看了出口'],
+    explanation: '两路最多送 7 箱',
+    focus: ['MT', 'AM,SB'],
+  }
+  const data = {
+    taskId: 't',
+    title: '备考',
+    course: 'analyst',
+    revision: 3,
+    lessons: [{ id: 'flow', title: '最大流' }],
+    progress: {},
+    history: [
+      {
+        id: 'a',
+        lesson: 'flow',
+        kind: 'flow',
+        correct: false,
+        choice: 1,
+        question: q,
+      },
+    ],
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, json: async () => ({ code: 0, data }) })),
+  )
+  show()
+  fireEvent.click(await screen.findByText(/错题本/))
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'flow' } })
+  fireEvent.click(screen.getByText('扩宽出口？'))
+  fireEvent.click(screen.getByText('回到原图'))
+  expect(screen.getByRole('slider')).toHaveValue('9')
+  fireEvent.click(screen.getByText('返回错题本'))
+  expect(screen.getByRole('combobox')).toHaveValue('flow')
+})

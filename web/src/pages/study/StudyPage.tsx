@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { useStudy, type StudyActions } from './useStudy'
 import type { Lesson } from '../../api/study'
 import { LessonLab } from './LessonLab'
+import { Mistakes } from './Mistakes'
 import { AnswerPage, PracticeButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -58,6 +59,8 @@ function Workspace({ taskId }: { taskId: string }) {
           id={params.get('answer')!}
           key={params.get('answer')}
         />
+      ) : params.has('mistakes') ? (
+        <Mistakes {...actions} />
       ) : lesson ? (
         <LessonView key={lesson.id} {...actions} lesson={lesson} />
       ) : (
@@ -77,6 +80,9 @@ function CourseList({ data, busy, send }: StudyActions) {
           系统分析师 · 已学 {read} / {data.lessons.length} 节
         </small>
         <h1>学习路线</h1>
+        <Link className="c-button" to="?mistakes=all">
+          错题本
+        </Link>
         <p>按已收录的小节统计，学完后可以继续做题。</p>
         {data.open && (
           <Button

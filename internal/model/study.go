@@ -12,6 +12,7 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Notes    map[string]string
 	Open     *StudyAnswer
 	Course   string
 	Lessons  []course.Lesson

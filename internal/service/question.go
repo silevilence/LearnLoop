@@ -4,6 +4,7 @@ import (
 	"github.com/google/uuid"
 	"learnloop/internal/course"
 	"learnloop/internal/model"
+	"strings"
 	"time"
 )
 
@@ -81,4 +82,34 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	p.NewAnswers = append(p.NewAnswers, *a)
 	d.Open = nil
 	return nil
+}
+
+func revisit(p *model.StudyPlan, c StudyCommand) error {
+	d := &p.Data
+	for _, a := range p.History {
+		if a.ID != c.Attempt || a.Correct || a.Mode == "correction" || a.Hinted {
+			continue
+		}
+		if c.Action == "note" {
+			if len([]rune(c.Note)) > 500 {
+				return ErrInvalidInput
+			}
+			if d.Notes == nil {
+				d.Notes = map[string]string{}
+			}
+			d.Notes[a.ID] = strings.TrimSpace(c.Note)
+			return nil
+		}
+		l := findLesson(d, a.Lesson)
+		if l == nil || d.Open != nil {
+			return ErrInvalidInput
+		}
+		q := a.Question
+		if len(l.Questions) > 1 && l.Questions[1].ID != q.ID {
+			q = l.Questions[1]
+		}
+		d.Open = openAnswer(p, l, q, "correction")
+		return nil
+	}
+	return ErrInvalidInput
 }

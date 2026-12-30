@@ -29,6 +29,7 @@ export interface Progress {
   params?: number[]
 }
 export interface Study {
+  notes?: Record<string, string>
   open?: Question & {
     lesson: string
     mode: string
@@ -46,6 +47,8 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'note'; attempt: string; note: string }
+  | { action: 'correct'; attempt: string }
   | { action: 'open'; lesson: string }
   | { action: 'submit'; attempt: string; choice: number }
   | { action: 'hint'; attempt: string }

@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { FlowDiagram } from './FlowLab'
+import { Revisit } from './Mistakes'
 import type { StudyActions } from './useStudy'
 
 export function PracticeButton({
@@ -56,7 +57,14 @@ function AnswerForm({
   }
   return (
     <section className="c-panel p-study__stack">
-      <small>{q.hint ? '辅助练习' : '独立作答'} · 单选</small>
+      <small>
+        {q.mode === 'correction'
+          ? '订正练习'
+          : q.hint
+            ? '辅助练习'
+            : '独立作答'}{' '}
+        · 单选
+      </small>
       <h1>{q.prompt}</h1>
       {q.kind === 'flow' && q.params && <FlowDiagram params={q.params} />}
       <fieldset className="p-study__options">
@@ -119,7 +127,13 @@ function AnswerResult({
   return (
     <section className="c-panel p-study__stack">
       <small>
-        {a.date} · {a.hinted ? '辅助练习' : '独立作答'} · 第 {a.version} 版
+        {a.date} ·{' '}
+        {a.mode === 'correction'
+          ? '订正练习'
+          : a.hinted
+            ? '辅助练习'
+            : '独立作答'}{' '}
+        · 第 {a.version} 版
       </small>
       <h1>{a.correct ? '答对了' : '再想一想'}</h1>
       <h2>{q.prompt}</h2>
@@ -136,6 +150,7 @@ function AnswerResult({
         <b>{q.feedback[a.choice]}</b>
         <p>{q.explanation}</p>
       </div>
+      <Revisit answer={a} {...actions} />
       <div className="p-study__actions">
         <Link to={'?lesson=' + a.lesson} className="c-button">
           回到课程

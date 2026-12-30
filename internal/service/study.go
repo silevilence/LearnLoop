@@ -22,6 +22,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Note     string `json:"note"`
 	Attempt  string `json:"attempt"`
 	Choice   *int   `json:"choice"`
 	Action   string `json:"action"`
@@ -32,6 +33,7 @@ type StudyCommand struct {
 	Params   []int  `json:"params"`
 }
 type StudyView struct {
+	Notes    map[string]string               `json:"notes"`
 	History  []model.StudyAnswer             `json:"history"`
 	Open     *OpenQuestion                   `json:"open,omitempty"`
 	TaskID   string                          `json:"taskId"`
@@ -52,6 +54,7 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		v.Lessons = append(v.Lessons, lesson)
 	}
 	v.Open = publicQuestion(d.Open)
+	v.Notes = d.Notes
 	v.History = append(p.NewAnswers, p.History...)
 	if v.History == nil {
 		v.History = []model.StudyAnswer{}
@@ -110,6 +113,9 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 			}
 		}
 		return nil
+	}
+	if c.Action == "correct" || c.Action == "note" {
+		return revisit(p, c)
 	}
 	if c.Action == "submit" || c.Action == "hint" || c.Action == "open" {
 		return practiceQuestion(p, c, now)

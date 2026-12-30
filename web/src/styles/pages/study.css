@@ -192,3 +192,23 @@
   font-weight: 600;
   padding-block: var(--space-2);
 }
+
+.p-study
+  :is(
+    select,
+    textarea,
+    input:not([type='range'], [type='radio'], [type='checkbox'])
+  ) {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  max-width: 100%;
+  min-height: 44px;
+}
+.p-study textarea {
+  width: 100%;
+  display: block;
+  resize: vertical;
+}
