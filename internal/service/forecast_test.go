@@ -76,3 +76,29 @@ func TestForecastRequiresContinuousSlots(t *testing.T) {
 	require.LessOrEqual(t, mocks[1], mocks[2])
 	require.LessOrEqual(t, mocks[2], mocks[3])
 }
+
+func TestForecastKeepsPapersInSittingOrder(t *testing.T) {
+	tr := newTrial(t)
+	tr.prepare()
+	g := &model.Goal{Minutes: 240, Weekdays: []int{1, 2, 3, 4}, ExamDate: "2027-01-01"}
+	for _, days := range []int{4, 3} {
+		if days == 3 {
+			g.Leave = []string{"2026-12-29"}
+		}
+		f := tr.do(StudyCommand{Action: "setGoal", Goal: g}).Forecast
+		var placed, blocked []string
+		for _, x := range f.Placed {
+			if x.Target == "" {
+				placed = append(placed, x.Name)
+			}
+		}
+		for _, x := range f.Unplaced {
+			if x.Target == "" {
+				blocked = append(blocked, x.Name)
+			}
+		}
+		names := []string{"甲卷 · 综合与案例", "甲卷 · 论文", "乙卷 · 综合与案例", "乙卷 · 论文"}
+		require.Equal(t, names[:days], placed)
+		require.ElementsMatch(t, names[days:], blocked)
+	}
+}

@@ -160,10 +160,7 @@ func forecast(d model.StudyData, v StudyView, now time.Time) *Forecast {
 	}
 	cal := f.capacity(d, start, end, len(work)+len(mocks))
 	f.Gap = max(0, f.Required-f.Available)
-	// Reserve complete sittings from the last available day backwards.
-	for i := len(mocks) - 1; i >= 0; i-- {
-		f.place(cal, mocks[i], true)
-	}
+	f.reserveMocks(cal, mocks)
 	for _, x := range work {
 		f.place(cal, x, false)
 	}
@@ -233,7 +230,30 @@ func (f *Forecast) capacity(d model.StudyData, start, end time.Time, n int) []st
 	}
 	return days
 }
-func (f *Forecast) place(cal []studyDay, x Allocation, backwards bool) {
+
+// Fit the longest chronological prefix first. Reserve those blocks as late
+// as possible, without moving an earlier paper past the next paper's start.
+func (f *Forecast) reserveMocks(cal []studyDay, mocks []Allocation) {
+	n := 0
+	for _, slot := range cal {
+		for n < len(mocks) && slot.remaining >= mocks[n].Minutes {
+			slot.remaining -= mocks[n].Minutes
+			n++
+		}
+		if n == len(mocks) {
+			break
+		}
+	}
+	for _, x := range mocks[n:] {
+		f.unplaced(x)
+	}
+	for i := n - 1; i >= 0; i-- {
+		last := f.place(cal, mocks[i], true)
+		cal = cal[:last+1]
+	}
+}
+
+func (f *Forecast) place(cal []studyDay, x Allocation, backwards bool) int {
 	for i := range cal {
 		j := i
 		if backwards {
@@ -246,8 +266,13 @@ func (f *Forecast) place(cal []studyDay, x Allocation, backwards bool) {
 		x.Day = slot.day
 		slot.remaining -= x.Minutes
 		f.Placed = append(f.Placed, x)
-		return
+		return j
 	}
+	f.unplaced(x)
+	return -1
+}
+
+func (f *Forecast) unplaced(x Allocation) {
 	x.Day = ""
 	f.Blocked += x.Minutes
 	f.Unplaced = append(f.Unplaced, x)
