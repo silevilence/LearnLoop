@@ -223,11 +223,15 @@ func (h *practiceHandler) uploadFile(c *gin.Context) {
 	}
 	opened, err := file.Open()
 	if err != nil {
-		c.Error(err)
+		c.Error(err).Type = gin.ErrorTypePrivate
 		c.JSON(http.StatusInternalServerError, response{Code: 500, Message: "无法读取上传文件", Data: nil})
 		return
 	}
-	defer opened.Close()
+	defer func() {
+		if err := opened.Close(); err != nil {
+			c.Error(err).Type = gin.ErrorTypePrivate
+		}
+	}()
 	stored, err := h.service.UploadFile(c.Request.Context(), c.Param("practiceID"), c.PostForm("instanceId"), c.PostForm("kind"), c.PostForm("role"), file.Filename, file.Header.Get("Content-Type"), opened)
 	if err != nil {
 		writePracticeError(c, err)
@@ -297,7 +301,7 @@ func writePracticeError(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrInvalidInput):
 		c.JSON(http.StatusBadRequest, response{Code: 400, Message: err.Error(), Data: nil})
 	default:
-		c.Error(err)
+		c.Error(err).Type = gin.ErrorTypePrivate
 		c.JSON(http.StatusInternalServerError, response{Code: 500, Message: "暂时无法处理练习数据", Data: nil})
 	}
 }

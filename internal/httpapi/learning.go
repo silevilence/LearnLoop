@@ -250,7 +250,7 @@ func writeLearningError(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrInvalidInput):
 		c.JSON(http.StatusBadRequest, response{Code: 400, Message: err.Error(), Data: nil})
 	default:
-		c.Error(err)
+		c.Error(err).Type = gin.ErrorTypePrivate
 		c.JSON(http.StatusInternalServerError, response{Code: 500, Message: "暂时无法处理学习数据", Data: nil})
 	}
 }

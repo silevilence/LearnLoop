@@ -28,6 +28,9 @@ func requestLogger(logger *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		startedAt := time.Now()
 		c.Next()
+		for _, issue := range c.Errors.ByType(gin.ErrorTypePrivate) {
+			logger.ErrorContext(c.Request.Context(), "request failed", "request_id", c.GetString("request_id"), "error", issue.Err)
+		}
 		logger.Info("http request",
 			"request_id", c.GetString("request_id"),
 			"method", c.Request.Method,

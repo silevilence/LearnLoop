@@ -20,7 +20,11 @@ func TestTablePracticeWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get database: %v", err)
 	}
-	defer sqlDB.Close()
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
 	if err := database.Migrate(db); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
