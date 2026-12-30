@@ -82,6 +82,6 @@ func refreshReview(d *model.StudyData, l *course.Lesson) {
 	if r.Due == "" {
 		return
 	}
-	r.NeedsVariant = !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return !correctionOnly(l, q) && allowedVariant(r, q) })
+	r.NeedsVariant = !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return reviewAllowed(d, l, q) })
 	d.Reviews[l.ID] = r
 }

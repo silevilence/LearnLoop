@@ -27,6 +27,9 @@ func allowedVariant(r model.Review, q course.Question) bool {
 
 // Pick unseen examples first. A reminder never repeats the last tested example.
 func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Question, bool, bool) {
+	if mode == "review" && inProgram(&p.Data) {
+		return reviewQuestion(p, l)
+	}
 	seen := make(map[string]int)
 	for i, a := range p.History {
 		if a.Lesson == l.ID && seen[a.Question.ID] == 0 {
@@ -52,6 +55,17 @@ func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Que
 
 func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
 	r := d.Reviews[a.Lesson]
+	if inProgram(d) && r.Due != "" {
+		reset := !a.Hinted && a.Mode != "correction" && (!a.Correct || a.Mode == "review" && isDue(r, a.Date) && allowedVariant(r, a.Question))
+		rememberExposure(d, a, reset)
+		if !reset {
+			if l := findLesson(d, a.Lesson); l != nil {
+				refreshReview(d, l)
+			}
+		}
+	} else if !a.Hinted && a.Mode != "correction" && (!a.Correct || independentFirst(a) || a.Diagnostic) {
+		rememberExposure(d, a, true)
+	}
 	switch {
 	case a.Hinted || a.Mode == "correction":
 		if !isDue(r, a.Date) || !allowedVariant(r, a.Question) {

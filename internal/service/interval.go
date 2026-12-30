@@ -50,6 +50,7 @@ func restoreRecall(p *model.StudyPlan) error {
 		}
 		r.Due = nextRecall(at, r.Streak)
 		r.Last = a.Question.ID
+		rememberExposure(d, a, true)
 		d.Reviews[a.Lesson] = r
 		refreshReview(d, l)
 	}

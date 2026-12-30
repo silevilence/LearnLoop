@@ -135,6 +135,9 @@ func manageSession(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		// A learner explicitly ends this list. Keep all graded answers and written drafts.
 		for _, s := range set.Slots {
 			if d.Open != nil && s.Item.Attempt == d.Open.ID {
+				if d.Open.Hinted && d.Reviews[d.Open.Lesson].Due != "" {
+					updateReview(d, *d.Open, now)
+				}
 				d.Open = nil
 			}
 		}
@@ -242,6 +245,9 @@ func openSlot(p *model.StudyPlan, s *model.DrillSlot, now time.Time) error {
 		l := findLesson(d, a.Lesson)
 		if l == nil || !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return q.ID == a.Question.ID }) {
 			return course.ContentIssue("题目已撤回，请更新未开始部分")
+		}
+		if a.Mode == "review" && (!isDue(d.Reviews[a.Lesson], now.Format(time.DateOnly)) || !reviewAllowed(d, l, a.Question)) {
+			return course.ContentIssue("这次复习已变化，请重排未开始部分")
 		}
 		d.Open = &a
 		d.Current = a.Lesson

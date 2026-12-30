@@ -32,6 +32,7 @@ type StudyData struct {
 }
 
 type Program struct {
+	Exposures  map[string][]string
 	Change     string
 	Drill      *Drill
 	Log        []DailyLog
