@@ -20,7 +20,7 @@ type studyTrial struct {
 	state StudyView
 }
 
-func newTrial(t *testing.T) *studyTrial {
+func newEmptyTrial(t *testing.T) *studyTrial {
 	t.Helper()
 	db, err := database.Open(config.DatabaseConfig{Driver: "sqlite", DSN: ":memory:"})
 	if err != nil {
@@ -43,6 +43,11 @@ func newTrial(t *testing.T) *studyTrial {
 	tr := &studyTrial{t: t, repo: r, s: NewStudyService(r), task: "study", day: time.Date(2026, 12, 28, 16, 0, 0, 0, time.Local)}
 	tr.s.now = func() time.Time { return tr.day }
 	tr.createTask(tr.task)
+	return tr
+}
+func newTrial(t *testing.T) *studyTrial {
+	t.Helper()
+	tr := newEmptyTrial(t)
 	tr.do(StudyCommand{Action: "enroll", Course: "analyst"})
 	return tr
 }
