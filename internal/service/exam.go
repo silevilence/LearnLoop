@@ -150,6 +150,9 @@ func expireTimedWork(p *model.StudyPlan, now time.Time) bool {
 		gradeExam(p, time.UnixMilli(exam.Deadline).In(now.Location()), true)
 		return true
 	}
+	if s := p.Data.ActiveMock(); s != nil {
+		return expireSitting(s, now)
+	}
 	return expireWritings(p, now)
 }
 

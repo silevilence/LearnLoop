@@ -97,6 +97,14 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	if v.Progress == nil {
 		v.Progress = map[string]model.LessonProgress{}
 	}
+	if active := d.ActiveMock(); active != nil {
+		v.Simulation = currentSitting(active)
+		v.Notes = map[string]string{}
+		v.Progress = map[string]model.LessonProgress{}
+		v.History = []model.StudyAnswer{}
+		v.Current = ""
+		return v
+	}
 	v.Notes = d.Notes
 	if v.Notes == nil || d.Exam != nil {
 		v.Notes = map[string]string{}
@@ -178,6 +186,9 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if plan.Data.Exam != nil && c.Action != "saveExam" && c.Action != "finishExam" {
 		return StudyView{}, ErrInvalidInput
 	}
+	if c.Action == "previewBank" && plan.Data.ActiveMock() != nil {
+		return StudyView{}, ErrInvalidInput
+	}
 	if c.Action == "previewBank" {
 		v := s.studyView(task, plan, now)
 		v.Preview, err = previewBank(&plan.Data, c.Bank)
@@ -227,7 +238,12 @@ func additions(d *model.StudyData) []course.Lesson {
 
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
+	if s := d.ActiveMock(); s != nil {
+		return advanceSitting(s, c, now)
+	}
 	switch c.Action {
+	case "beginMock":
+		return beginMock(d, c, now)
 	case "openStep":
 		return agendaSubject(p, c.Item, now)
 	case "dailyRepeat":

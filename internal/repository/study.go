@@ -33,6 +33,8 @@ func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.Study
 	plan.TimerDeadline, plan.TimerWriting = 0, ""
 	if exam := plan.Data.Exam; exam != nil {
 		plan.TimerDeadline = exam.Deadline
+	} else if s := plan.Data.ActiveMock(); s != nil {
+		plan.TimerDeadline = s.Deadline()
 	} else {
 		for _, w := range plan.Data.Writings {
 			if w.Deadline > 0 && w.Submitted == "" {

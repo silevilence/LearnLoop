@@ -32,6 +32,7 @@ type StudyData struct {
 }
 
 type Program struct {
+	Run        *Sitting
 	SeenPapers map[string]bool
 	MockPrefs  MockPreferences
 	Exposures  map[string][]string

@@ -8,6 +8,7 @@ import (
 )
 
 type SimulationView struct {
+	Active    *SittingView      `json:"active,omitempty"`
 	Papers    []PaperOption     `json:"papers"`
 	Mode      string            `json:"mode"`
 	Rules     model.ExamRules   `json:"rules"`

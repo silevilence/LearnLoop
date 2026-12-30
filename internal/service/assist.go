@@ -63,7 +63,7 @@ func (s *StudyService) Assist(ctx context.Context, taskID string, in AssistInput
 	if err != nil {
 		return course.Draft{}, fmt.Errorf("select course: %w", err)
 	}
-	if plan.Data.Exam != nil {
+	if plan.Data.Exam != nil || plan.Data.ActiveMock() != nil {
 		return course.Draft{}, ErrInvalidInput
 	}
 	content, err := s.fetchDraft(ctx, in)

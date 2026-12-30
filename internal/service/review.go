@@ -119,7 +119,7 @@ type TodayStudy struct {
 func recommend(p model.StudyPlan, title, day string) TodayStudy {
 	d := p.Data
 	item := TodayStudy{TaskID: p.TaskID, Title: title}
-	if d.Exam != nil {
+	if d.Exam != nil || d.ActiveMock() != nil {
 		item.Mode, item.Name = "exam", "三科模拟卷"
 		return item
 	}
@@ -204,7 +204,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 		if err := s.settle(ctx, &p, now); err != nil {
 			return nil, err
 		}
-		if p.Data.Goal != nil && p.Data.Goal.Paused && p.Data.Exam == nil {
+		if p.Data.Goal != nil && p.Data.Goal.Paused && p.Data.Exam == nil && p.Data.ActiveMock() == nil {
 			continue
 		}
 		item := recommend(p, titles[p.TaskID], day)
