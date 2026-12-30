@@ -17,6 +17,7 @@ func Topics() []Topic {
 	var topics []Topic
 	topics = append(topics, webCases()...)
 	topics = append(topics, embeddedCases()...)
+	topics = append(topics, mobileCases()...)
 	return topics
 }
 
