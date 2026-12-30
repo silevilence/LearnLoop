@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Diagram } from './Experiment'
+import { LessonImage } from './LessonImage'
 import { Revisit } from './Mistakes'
 import type { StudyActions } from './useStudy'
 
@@ -139,6 +140,7 @@ function AnswerResult({
   ...actions
 }: StudyActions & { answer: Answer }) {
   const q = a.question
+  const lesson = actions.data.lessons.find((l) => l.id === a.lesson)
   return (
     <section className="c-panel p-study__stack">
       <small>
@@ -172,6 +174,28 @@ function AnswerResult({
         </p>
       )}
       <Revisit answer={a} {...actions} />
+      {q.source && lesson && (
+        <details className="p-study__figure">
+          <summary>
+            回看
+            {q.location === 'lab'
+              ? '实验'
+              : q.location === 'image'
+                ? '插图'
+                : '正文'}{' '}
+            · {q.source}
+          </summary>
+          {q.location === 'image' ? (
+            <LessonImage lesson={lesson} />
+          ) : q.location === 'lab' ? (
+            <Link to={'?lesson=' + lesson.id} className="p-study__link">
+              打开本课实验
+            </Link>
+          ) : (
+            <p>{lesson.body}</p>
+          )}
+        </details>
+      )}
       {a.diagnostic &&
         a.correct &&
         !a.hinted &&

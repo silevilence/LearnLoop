@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"learnloop/internal/course"
 	"learnloop/internal/repository"
 	"learnloop/internal/service"
 	"log/slog"
@@ -39,7 +40,10 @@ func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *
 	api.POST("/tasks/:taskID/study", handle)
 }
 func studyError(c *gin.Context, logger *slog.Logger, err error) {
+	var issue course.ContentIssue
 	switch {
+	case errors.As(err, &issue):
+		c.JSON(400, response{Code: 4104, Message: issue.Error()})
 	case errors.Is(err, repository.ErrStudyConflict):
 		c.JSON(409, response{Code: 4101, Message: "学习记录已变化，请刷新后重试"})
 	case errors.Is(err, service.ErrInvalidInput):

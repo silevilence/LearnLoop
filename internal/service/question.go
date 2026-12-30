@@ -49,7 +49,11 @@ func repeatedSubmission(history []model.StudyAnswer, c StudyCommand) bool {
 	return false
 }
 func openAnswer(p *model.StudyPlan, l *course.Lesson, q course.Question, mode string) *model.StudyAnswer {
-	return &model.StudyAnswer{ID: uuid.NewString(), TaskID: p.TaskID, Lesson: l.ID, Kind: l.Kind, Version: l.Version, Question: q, Mode: mode}
+	kind := l.Kind
+	if q.Location != "" {
+		kind = "text"
+	}
+	return &model.StudyAnswer{ID: uuid.NewString(), TaskID: p.TaskID, Lesson: l.ID, Kind: kind, Version: l.Version, Question: q, Mode: mode}
 }
 func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data

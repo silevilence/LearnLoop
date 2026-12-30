@@ -7,6 +7,9 @@ import (
 )
 
 type Lesson struct {
+	Image     string     `json:"image,omitempty"`
+	Alt       string     `json:"alt,omitempty"`
+	Link      string     `json:"link,omitempty"`
 	ID        string     `json:"id"`
 	Title     string     `json:"title"`
 	Chapter   string     `json:"chapter"`
@@ -19,6 +22,8 @@ type Lesson struct {
 	Questions []Question `json:"questions,omitempty"`
 }
 type Question struct {
+	Source      string    `json:"source,omitempty"`
+	Location    string    `json:"location,omitempty"`
 	DFD         *DataFlow `json:"dfd,omitempty"`
 	Correction  bool      `json:"correction,omitempty"`
 	ID          string    `json:"id"`

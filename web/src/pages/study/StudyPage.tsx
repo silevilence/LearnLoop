@@ -12,6 +12,8 @@ import { Coverage } from './Coverage'
 import { WritingPage, WritingList } from './WritingPage'
 import { EssayList } from './EssayList'
 import { GoalPanel } from './GoalPanel'
+import { AuthorPage } from './AuthorPage'
+import { LessonImage } from './LessonImage'
 import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -39,6 +41,8 @@ function Workspace({ taskId }: { taskId: string }) {
           className="c-skeleton c-skeleton--large"
           aria-label="正在加载课程"
         />
+      ) : params.has('create') ? (
+        <AuthorPage {...actions} />
       ) : !actions.data.course ? (
         <section className="c-panel p-study__intro">
           <small>互动学习 · 系统分析师</small>
@@ -58,6 +62,9 @@ function Workspace({ taskId }: { taskId: string }) {
           >
             选用系统分析师课程
           </Button>
+          <Link className="c-button" to="?create=1">
+            自建课程
+          </Link>
         </section>
       ) : params.has('writing') ? (
         <WritingPage
@@ -93,9 +100,13 @@ function CourseList({ data, busy, send }: StudyActions) {
     <>
       <section className="c-panel p-study__intro">
         <small>
-          系统分析师 · 已学 {read} / {data.lessons.length} 节
+          {data.course === 'analyst' ? '系统分析师' : data.title} · 已学 {read}{' '}
+          / {data.lessons.length} 节
         </small>
         <h1>学习路线</h1>
+        <Link className="c-button" to="?create=1">
+          自建课程
+        </Link>
         {data.course === 'analyst' && (
           <Link className="c-button" to="?train=essay">
             论文训练
@@ -225,8 +236,19 @@ function LessonView({
         <p>{lesson.goal}</p>
       </section>
       <section className="c-panel p-study__stack">
-        <h2>先想一想</h2>
+        <h2>{lesson.warmup?.id ? '先想一想' : '本节内容'}</h2>
         <p>{lesson.body}</p>
+        {lesson.image && <LessonImage lesson={lesson} />}
+        {lesson.link && (
+          <a
+            href={lesson.link}
+            target="_blank"
+            rel="noreferrer"
+            className="p-study__link"
+          >
+            打开参考资料 ↗
+          </a>
+        )}
         <LessonLab lesson={lesson} data={data} send={send} busy={busy} />
         <small>
           {lesson.source} · 第 {lesson.version} 版

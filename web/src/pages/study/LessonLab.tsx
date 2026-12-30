@@ -13,7 +13,7 @@ export function LessonLab({
   const saved = data.progress[lesson.id]
   const [guess, setGuess] = useState<number>()
   const q = lesson.warmup
-  if (!q) return null
+  if (!q?.id) return null
   const revealed = guess !== undefined || saved?.step === 'lab'
   const save = (params: number[]) =>
     void send(

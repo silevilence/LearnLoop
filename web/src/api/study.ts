@@ -16,6 +16,8 @@ export interface Question {
   options: string[]
 }
 export interface Solved extends Question {
+  source?: string
+  location?: string
   answer: number
   feedback: string[]
   focus: string[]
@@ -23,6 +25,9 @@ export interface Solved extends Question {
   hint: string
 }
 export interface Lesson {
+  image?: string
+  alt?: string
+  link?: string
   id: string
   title: string
   chapter: string
@@ -108,7 +113,28 @@ export interface Study {
   current: string
   today: string
 }
+export interface DraftQuestion {
+  prompt: string
+  options: string[]
+  answer: number | null
+  hint: string
+  explanation: string
+  location: string
+  source: string
+}
+export interface Draft {
+  title: string
+  goal: string
+  body: string
+  template: string
+  source: string
+  image: string
+  alt: string
+  link: string
+  questions: DraftQuestion[]
+}
 export type Command =
+  | { action: 'publish'; draft: Draft }
   | { action: 'setGoal'; goal: Goal | null }
   | { action: 'diagnose' | 'skip'; lesson: string }
   | { action: 'startWriting'; kind: WritingKind; minutes?: number }
