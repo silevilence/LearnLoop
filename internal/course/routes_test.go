@@ -11,6 +11,7 @@ func TestCourseShortestRoutes(t *testing.T) {
 		if l.Kind != "route" {
 			continue
 		}
+		l.Questions = append(l.Questions, course.AdditionalVariants(l.ID)...)
 		if err := course.Validate(l); err != nil {
 			t.Fatal(err)
 		}

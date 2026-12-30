@@ -44,10 +44,8 @@ func PublishedLessons() ([]course.Lesson, error) {
 		return nil, err
 	}
 	lessons := course.Analyst()
-	for i, l := range lessons {
-		if lab := IntroLab(l.ID); lab != nil {
-			lessons[i].Lab = lab
-		}
+	for i := range lessons {
+		ExtendIntro(&lessons[i])
 	}
 	return append(lessons, extra...), nil
 }
@@ -103,4 +101,17 @@ func Worklist(s Scope, ls []course.Lesson, topics []Topic) ContentPlan {
 		}
 	}
 	return p
+}
+
+// ExtendIntro is idempotent and preserves imports as well as any original item.
+func ExtendIntro(l *course.Lesson) {
+	if lab := IntroLab(l.ID); lab != nil {
+		l.Lab = lab
+	}
+	for _, q := range course.AdditionalVariants(l.ID) {
+		if !slices.ContainsFunc(l.Questions, func(old course.Question) bool { return old.ID == q.ID }) {
+			q.Source = l.Source
+			l.Questions = append(l.Questions, q)
+		}
+	}
 }

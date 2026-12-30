@@ -13,6 +13,7 @@ func TestCourseTreeByPrim(t *testing.T) {
 		if l.Kind != "tree" {
 			continue
 		}
+		l.Questions = append(l.Questions, course.AdditionalVariants(l.ID)...)
 		if err := course.Validate(l); err != nil {
 			t.Fatal(err)
 		}

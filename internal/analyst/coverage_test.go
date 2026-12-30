@@ -2,6 +2,7 @@ package analyst
 
 import (
 	"github.com/stretchr/testify/require"
+	"learnloop/internal/course"
 	"slices"
 	"strings"
 	"testing"
@@ -79,5 +80,24 @@ func TestIndependentConditionsTravelWithQuestion(t *testing.T) {
 			}
 			t.Fatal("lesson missing")
 		})
+	}
+}
+
+func TestFiveFreshVariantsForEachTarget(t *testing.T) {
+	ls, err := PublishedLessons()
+	require.NoError(t, err)
+	require.Len(t, ls, 115)
+	s := PublicScope()
+	p := Worklist(s, ls, Topics())
+	require.Zero(t, p.MissingVariants)
+	for _, row := range p.Rows {
+		if !strings.HasPrefix(row.Target.Area, "K") {
+			continue
+		}
+		require.Equal(t, 5, row.Variants, row.ID)
+		require.Len(t, row.Questions, 7, row.ID)
+	}
+	for _, l := range ls {
+		require.NoError(t, course.Validate(l))
 	}
 }

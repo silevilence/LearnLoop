@@ -42,8 +42,9 @@ func prepareProgram(p *model.StudyPlan) error {
 	s := analyst.PublicScope()
 	for i := range d.Lessons {
 		l := &d.Lessons[i]
-		if lab := analyst.IntroLab(l.ID); lab != nil {
-			l.Lab = lab
+		analyst.ExtendIntro(l)
+		if r := d.Reviews[l.ID]; r.NeedsVariant {
+			refreshReview(d, l)
 		}
 	}
 	program := &model.Program{Active: true, Edition: s.Version}

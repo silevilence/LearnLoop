@@ -40,3 +40,22 @@ func TestFlowSamples(t *testing.T) {
 		t.Fatal("missing hint accepted")
 	}
 }
+
+func TestFlowExtraVariants(t *testing.T) {
+	for _, q := range course.AdditionalVariants("flow") {
+		p := q.Params
+		before := course.MaxFlow(p)
+		if q.ID == "F" {
+			p[0] = 6
+			if course.MaxFlow(p)-before != 3 || q.Options[q.Answer] != "3" {
+				t.Fatal(q.ID)
+			}
+		}
+		if q.ID == "G" {
+			p[3] = 2
+			if course.MaxFlow(p) != 6 || q.Options[q.Answer] != "6" {
+				t.Fatal(q.ID)
+			}
+		}
+	}
+}

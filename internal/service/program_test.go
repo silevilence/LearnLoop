@@ -86,3 +86,29 @@ func TestProgramReadingGradesBlanksSeparately(t *testing.T) {
 	require.Len(t, tr.state.History, 2)
 	require.NotEqual(t, result.Lesson, answer.Lesson)
 }
+
+func TestUpgradeAddsPracticeWithoutConsumingReviewPool(t *testing.T) {
+	tr := newTrial(t)
+	plan, err := tr.repo.Study(t.Context(), tr.task)
+	require.NoError(t, err)
+	require.Len(t, findLesson(&plan.Data, "flow").Questions, 5)
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	original := tr.submit(2)
+	tr.do(StudyCommand{Action: "prepare"})
+	for i := 0; i < 2; i++ {
+		p, err := tr.repo.Study(t.Context(), tr.task)
+		require.NoError(t, err)
+		require.Equal(t, original.Question, p.History[0].Question)
+		for _, l := range p.Data.Lessons {
+			require.Len(t, l.Questions, 7, l.ID)
+			pool, protected := practicePool(l, p.History)
+			require.Len(t, pool, 3)
+			require.Len(t, protected, 2)
+			for _, q := range pool {
+				require.NotContains(t, []string{"A", "B", "F", "G"}, q.ID)
+			}
+		}
+		tr.do(StudyCommand{Action: "leaveProgram"})
+		tr.do(StudyCommand{Action: "prepare"})
+	}
+}
