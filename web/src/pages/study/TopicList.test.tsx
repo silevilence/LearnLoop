@@ -65,3 +65,37 @@ it('区分案例示范和迁移题，按事件查看时序', async () => {
   expect(screen.getByText('再读取')).toBeVisible()
   expect(screen.queryByText('评分点')).toBeNull()
 })
+
+it('在反馈环逐步查看记录，末端返回测量', () => {
+  const w: Writing = {
+    id: 's',
+    kind: 'case',
+    title: '反馈',
+    target: 'C6',
+    version: 1,
+    brief: '查看',
+    items: [],
+    trace: ['测量', '通信', '决策', '执行', '反馈'].map((actor, i) => ({
+      label: i + ' ms',
+      actor,
+      fact: '事件' + i,
+    })),
+  }
+  render(
+    <MemoryRouter>
+      <WritingPage
+        id="s"
+        data={sampleStudy({ writings: [w] })}
+        busy={false}
+        send={vi.fn()}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('group', { name: '反馈环仿真' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /4 ms.*反馈/ }))
+  fireEvent.click(screen.getByRole('button', { name: '回到测量' }))
+  expect(screen.getByRole('button', { name: /0 ms.*测量/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})

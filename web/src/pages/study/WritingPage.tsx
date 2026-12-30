@@ -99,7 +99,9 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
           {w.source || '原创练习'} · 第 {w.version} 版 · {status(w)}
         </small>
         <p>{w.brief}</p>
-        {w.trace?.length ? <EventTrace key={w.id} trace={w.trace} /> : null}
+        {w.trace?.length ? (
+          <EventTrace key={w.id} trace={w.trace} loop={w.target === 'C6'} />
+        ) : null}
         {actions.data.library?.find((e) => e.id === w.materialId)?.retired && (
           <p className="p-study__insight">
             原题已停用，保留原答。

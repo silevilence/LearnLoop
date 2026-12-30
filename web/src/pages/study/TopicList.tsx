@@ -70,7 +70,9 @@ export function TopicList({
 
 export function EventTrace({
   trace,
+  loop = false,
 }: {
+  loop?: boolean
   trace: NonNullable<Writing['trace']>
 }) {
   const [index, setIndex] = useState(0)
@@ -78,7 +80,11 @@ export function EventTrace({
   if (!event) return null
   return (
     <div className="p-study__stack">
-      <div role="group" aria-label="事件顺序" className="p-study__actions">
+      <div
+        role="group"
+        aria-label={loop ? '反馈环仿真' : '事件顺序'}
+        className={loop ? 'p-study__loop' : 'p-study__actions'}
+      >
         {trace.map((e, i) => (
           <Button
             key={i}
@@ -86,9 +92,22 @@ export function EventTrace({
             variant={index === i ? 'primary' : 'secondary'}
             onClick={() => setIndex(i)}
           >
-            {e.label} · {e.actor}
+            {loop ? (
+              <span>
+                {e.label}
+                <br />
+                {e.actor}
+              </span>
+            ) : (
+              e.label + ' · ' + e.actor
+            )}
           </Button>
         ))}
+        {loop && (
+          <Button onClick={() => setIndex((index + 1) % trace.length)}>
+            {index === trace.length - 1 ? '回到测量' : '下一步'}
+          </Button>
+        )}
       </div>
       <p aria-live="polite" className="p-study__insight">
         {event.fact}

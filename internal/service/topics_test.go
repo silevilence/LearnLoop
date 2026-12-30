@@ -50,6 +50,7 @@ func TestScenarioMaterials(t *testing.T) {
 		{"C3", "弱网下重复提交", "双端离线改派", "去重依据"},
 		{"C4", "迟到事件与统计偏差", "批处理补算", "迟到识别"},
 		{"C5", "订单与库存不一致", "消息重复投递", "幂等条件"},
+		{"C6", "传感与控制延迟", "传感数据丢失", "验证方法"},
 	} {
 		t.Run(pair.area, func(t *testing.T) {
 			var all []model.Writing

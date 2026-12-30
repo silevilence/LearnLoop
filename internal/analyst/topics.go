@@ -20,6 +20,7 @@ func Topics() []Topic {
 	topics = append(topics, mobileCases()...)
 	topics = append(topics, dataCases()...)
 	topics = append(topics, servicesCases()...)
+	topics = append(topics, cpsCases()...)
 	return topics
 }
 

@@ -462,3 +462,43 @@
     inset-inline-end: 50%;
   }
 }
+
+.p-study__loop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+.p-study__loop > button {
+  position: relative;
+  padding: var(--space-2);
+  white-space: normal;
+}
+.p-study__loop > button:nth-child(4) {
+  grid-area: 2 / 3;
+}
+.p-study__loop > button:nth-child(5) {
+  grid-area: 2 / 2;
+}
+.p-study__loop > button::after {
+  content: '→';
+  color: var(--color-primary);
+  position: absolute;
+  left: calc(100% + 5px);
+  pointer-events: none;
+}
+.p-study__loop > button:nth-child(3)::after {
+  content: '↓';
+  top: 100%;
+  left: 50%;
+}
+.p-study__loop > button:nth-child(4)::after,
+.p-study__loop > button:nth-child(5)::after {
+  content: '←';
+  left: -21px;
+}
+.p-study__loop > button:last-child::after {
+  content: '↑';
+  bottom: 100%;
+  left: 50%;
+}
