@@ -19,6 +19,7 @@ func Topics() []Topic {
 	topics = append(topics, embeddedCases()...)
 	topics = append(topics, mobileCases()...)
 	topics = append(topics, dataCases()...)
+	topics = append(topics, servicesCases()...)
 	return topics
 }
 
