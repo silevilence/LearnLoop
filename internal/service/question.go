@@ -72,6 +72,11 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		if lesson == nil || a != nil || len(lesson.Questions) == 0 {
 			return ErrInvalidInput
 		}
+		if c.Action != "diagnose" && inProgram(d) {
+			if slot := plannedChoice(d, c.Lesson); slot != nil && (c.Action == "open" || slot.Item.Kind == "review") {
+				return openSlot(p, slot, now)
+			}
+		}
 		mode := "first"
 		for _, prev := range p.History {
 			if prev.Lesson == lesson.ID && independentFirst(prev) {

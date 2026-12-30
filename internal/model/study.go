@@ -32,6 +32,8 @@ type StudyData struct {
 }
 
 type Program struct {
+	Drill      *Drill
+	Log        []DailyLog
 	DailyLimit int
 	Edition    string
 	Active     bool

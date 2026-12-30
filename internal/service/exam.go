@@ -133,6 +133,7 @@ func (s *StudyService) settle(ctx context.Context, p *model.StudyPlan, now time.
 	if !expireTimedWork(p, now) {
 		return nil
 	}
+	syncSession(p)
 	p.Revision++
 	if err := s.repo.SaveStudy(ctx, *p); err != nil {
 		return fmt.Errorf("save expired work: %w", err)

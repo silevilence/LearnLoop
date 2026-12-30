@@ -66,3 +66,44 @@ it('显示入选理由并调整题量', () => {
   fireEvent.click(screen.getByRole('button', { name: '调整题量' }))
   expect(send).toHaveBeenCalledWith({ action: 'dailyLimit', limit: 3 })
 })
+
+it('跨日显示原进度，并按原清单编号继续', () => {
+  const send = vi.fn().mockResolvedValue(undefined)
+  const data = sampleStudy({
+    daily: {
+      day,
+      eligible: ['flow'],
+      subjects: [],
+      proposed: [],
+      session: {
+        id: 's',
+        day: '2026-12-29',
+        position: 0,
+        items: [
+          {
+            key: 'q:flow',
+            kind: 'first',
+            target: 'flow',
+            title: '起步',
+            minutes: 5,
+            reason: '昨天新学',
+          },
+        ],
+      },
+    },
+  })
+  render(
+    <MemoryRouter>
+      <DailyPanel busy={false} data={data} send={send} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/2026-12-29/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: '继续 起步' }))
+  expect(send).toHaveBeenCalledWith({
+    action: 'dailyOpen',
+    attempt: 's',
+    item: 'q:flow',
+  })
+  fireEvent.click(screen.getByRole('button', { name: '结束这份练习' }))
+  expect(screen.getByRole('dialog')).toBeVisible()
+})

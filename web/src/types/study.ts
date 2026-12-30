@@ -206,6 +206,10 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | { action: 'dailyStart' }
+  | { action: 'dailyOpen'; attempt: string; item: string }
+  | { action: 'dailyAppend'; attempt: string }
+  | { action: 'dailyClose'; attempt: string; confirmed: true }
   | { action: 'dailyLimit'; limit: number }
   | { action: 'prepare' | 'leaveProgram' }
   | { action: 'withdrawBank'; attempt: string; note: string }

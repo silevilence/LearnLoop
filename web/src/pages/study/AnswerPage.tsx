@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Answer, Study } from '../../types/study'
+import { DailyNext } from './DailySession'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -184,6 +185,7 @@ function AnswerResult({
           </p>
         ))}
       </details>
+      <DailyNext attempt={a.id} {...actions} />
       {actions.data.reviews?.[a.lesson] && (
         <p>
           {actions.data.reviews[a.lesson].needsVariant

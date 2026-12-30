@@ -18,7 +18,12 @@ export function TopicList({
   if (!topics?.length) return null
   async function open(id: string) {
     const draft = data.writings?.find(
-      (w) => w.materialId === id && w.kind === kind && !w.submitted && !w.focus,
+      (w) =>
+        !w.part &&
+        w.materialId === id &&
+        w.kind === kind &&
+        !w.submitted &&
+        !w.focus,
     )
     const w =
       draft ??
@@ -48,6 +53,7 @@ export function TopicList({
             .map((t) => {
               const draft = data.writings?.some(
                 (w) =>
+                  !w.part &&
                   w.materialId === t.id &&
                   w.kind === kind &&
                   !w.submitted &&

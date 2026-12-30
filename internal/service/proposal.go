@@ -149,6 +149,17 @@ func propose(d model.StudyData, history []model.StudyAnswer, v *DailyView) {
 	v.Minutes = 0
 	remaining := budgetRemaining(d, v.Day)
 	included := map[string]bool{}
+	if v.Session != nil {
+		if v.Session.Day != v.Day {
+			return
+		}
+		for _, it := range v.Session.Items {
+			if !it.Done {
+				remaining -= it.Minutes
+			}
+			included[it.Target] = true
+		}
+	}
 	for _, n := range rankOptions(d, history, v) {
 		if len(v.Proposed) >= v.Limit {
 			break

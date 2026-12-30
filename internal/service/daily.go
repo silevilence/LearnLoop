@@ -18,6 +18,7 @@ type SubjectOption struct {
 }
 
 type DailyView struct {
+	Session  *SessionView      `json:"session,omitempty"`
 	Limit    int               `json:"limit"`
 	Proposed []model.DailyItem `json:"proposed"`
 	Minutes  int               `json:"minutes"`
@@ -89,6 +90,7 @@ func dayEligibility(p model.StudyPlan, history []model.StudyAnswer, v StudyView)
 	if view.Limit == 0 {
 		view.Limit = defaultDailyLimit
 	}
+	view.Session = activeSession(d.Program, view.Day)
 	propose(d, history, view)
 	return view
 }

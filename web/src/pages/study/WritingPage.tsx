@@ -7,6 +7,7 @@ import { useStudyDraft } from '../../hooks/useStudyDraft'
 import { useTimedSave } from '../../hooks/useTimedSave'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Writing, Mark, RubricPoint } from '../../types/study'
+import { DailyNext } from './DailySession'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -236,6 +237,7 @@ function ReviewWriting({ w, ...actions }: Props) {
         </p>
       )}
       <p>请按自己的原文核对。自评只用来安排复练，不代表考试分数。</p>
+      <DailyNext attempt={w.id} {...actions} />
       {w.kind !== 'case' && <WritingTools {...actions} w={w} />}
       {w.items.map((item, i) => (
         <section key={i} className="c-panel p-study__stack">

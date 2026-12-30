@@ -31,6 +31,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Item      string        `json:"item"`
 	Limit     int           `json:"limit"`
 	Confirmed bool          `json:"confirmed"`
 	Paper     *PaperInput   `json:"paper"`
@@ -157,7 +158,7 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if c.Action == "" || c.Action == "prepare" && inProgram(&plan.Data) || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
 		return s.studyView(task, plan, now), nil
 	}
-	if repeatedSubmission(plan.History, c) {
+	if replayed(plan, c, now) {
 		return s.studyView(task, plan, now), nil
 	}
 	if plan.Revision != c.Revision {
@@ -174,16 +175,17 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if err := s.apply(&plan, c, now); err != nil {
 		return StudyView{}, fmt.Errorf("study action: %w", err)
 	}
+	syncSession(&plan)
 	plan.Revision++
 	if err := s.repo.SaveStudy(ctx, plan); err != nil {
 		// The same answer may have been accepted after this request read the plan.
 		// Only return a committed result. Never reapply a stale command.
-		if c.Action == "submit" && errors.Is(err, repository.ErrStudyConflict) {
+		if errors.Is(err, repository.ErrStudyConflict) {
 			latest, readErr := s.repo.Study(ctx, id)
 			if readErr != nil {
 				return StudyView{}, fmt.Errorf("read concurrent submission: %w", readErr)
 			}
-			if repeatedSubmission(latest.History, c) {
+			if replayed(latest, c, now) {
 				return s.studyView(task, latest, now), nil
 			}
 		}
@@ -215,6 +217,8 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "dailyStart", "dailyOpen", "dailyAppend", "dailyClose":
+		return manageSession(p, c, now)
 	case "dailyLimit":
 		if !inProgram(d) || c.Limit < 1 || c.Limit > maxDailyLimit {
 			return ErrInvalidInput

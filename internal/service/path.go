@@ -88,7 +88,7 @@ func pathCandidates(d *model.StudyData, s analyst.Scope, topics []analyst.Topic)
 			n.Needs = append(n.Needs, t.Area+"-a")
 		}
 		for _, w := range d.Writings {
-			if w.MaterialID != n.ID || w.Focus != "" || w.Kind != "essay" && w.Kind != kind {
+			if w.MaterialID != n.ID || w.Part != 0 || w.Focus != "" || w.Kind != "essay" && w.Kind != kind {
 				continue
 			}
 			if w.Submitted != "" {

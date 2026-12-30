@@ -7,6 +7,7 @@ export interface SubjectOption {
   attempt?: string
 }
 export interface DailyView {
+  session?: DailySession
   limit?: number
   minutes?: number
   proposed?: DailyItem[]
@@ -27,4 +28,11 @@ export interface DailyItem {
   version?: number
   repeat?: boolean
   done?: boolean
+}
+
+export interface DailySession {
+  id: string
+  day: string
+  items: DailyItem[]
+  position: number
 }

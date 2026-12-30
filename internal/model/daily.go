@@ -14,3 +14,21 @@ type DailyItem struct {
 	Repeat  bool   `json:"repeat,omitempty"`
 	Done    bool   `json:"done,omitempty"`
 }
+
+// A drill keeps private immutable snapshots. The response copies only Item.
+type Drill struct {
+	ID    string
+	Day   string
+	Slots []DrillSlot
+}
+type DrillSlot struct {
+	Item      DailyItem
+	Objective *StudyAnswer
+	Subject   *Writing
+}
+
+type DailyLog struct {
+	ID    string
+	Day   string
+	Items []DailyItem
+}

@@ -20,7 +20,7 @@ func startTopic(d *model.StudyData, c StudyCommand, now time.Time) error {
 			if old.Submitted != "" {
 				continue
 			}
-			if c.Kind == analyst.Essay && old.Deadline > 0 || old.MaterialID == c.Lesson && old.Kind == c.Kind && old.Focus == "" {
+			if c.Kind == analyst.Essay && old.Deadline > 0 || old.Part == 0 && old.MaterialID == c.Lesson && old.Kind == c.Kind && old.Focus == "" {
 				return ErrInvalidInput
 			}
 		}

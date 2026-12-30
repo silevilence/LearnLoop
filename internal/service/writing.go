@@ -76,6 +76,8 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 				w.Submitted = now.Format(time.DateOnly)
 				if w.Focus != "" {
 					spend(d, w.Submitted, 5)
+				} else if w.Part > 0 {
+					spend(d, w.Submitted, 5)
 				} else if w.Kind == "case" {
 					spend(d, w.Submitted, 15)
 				}
@@ -118,6 +120,7 @@ func markWriting(d *model.StudyData, w *model.Writing, c StudyCommand) error {
 			goal.Mark = ""
 			next := model.Writing{ID: uuid.NewString(), Kind: w.Kind, Title: goal.Name, Version: w.Version, Brief: w.Brief, Parent: w.ID, Focus: goal.ID,
 				Items: []model.WrittenItem{{Prompt: item.Prompt + " 这次只练「" + goal.Name + "」。", Points: []model.RubricPoint{goal}}}}
+			next.Part = w.Part
 			next.Trace, next.MaterialID, next.Target, next.Source = w.Trace, w.MaterialID, w.Target, w.Source
 			if w.Kind != "case" {
 				next.Items[0].Text = item.Text
