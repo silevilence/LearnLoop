@@ -65,7 +65,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		}
 		mode := "first"
 		for _, prev := range p.History {
-			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" && prev.Mode != "model" {
+			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" && prev.Mode != "model" && prev.Mode != "exam" {
 				mode = "extra"
 				break
 			}
@@ -110,6 +110,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	}
 	spend(d, a.Date, 5)
 	p.NewAnswers = append(p.NewAnswers, *a)
+	p.CheckIn = &model.CheckIn{ID: a.ID, TaskID: p.TaskID, CheckInDate: a.Date, Source: model.CheckInSourcePractice}
 	d.Open = nil
 	return nil
 }

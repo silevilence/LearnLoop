@@ -62,12 +62,15 @@ export function Mistakes({ data }: StudyActions) {
                 {a.question.prompt}
               </Link>
             </h2>
-            <p>{a.question.feedback[a.choice]}</p>
+            <p>{a.question.feedback[a.choice] ?? '未作答'}</p>
             {data.notes?.[a.id] && <p>我的备注 · {data.notes[a.id]}</p>}
             <div className="p-study__actions">
               {rows.map((r) => (
                 <Link key={r.id} className="c-button" to={link(r.id)}>
-                  {r.date} · 选了 {r.question.options[r.choice]}
+                  {r.date} ·{' '}
+                  {r.choice < 0
+                    ? '未作答'
+                    : '选了 ' + r.question.options[r.choice]}
                 </Link>
               ))}
             </div>

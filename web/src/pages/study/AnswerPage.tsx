@@ -156,10 +156,11 @@ function AnswerResult({
       <h2>{q.prompt}</h2>
       <Diagram kind={a.kind} question={q} focus={q.focus?.[a.choice]} />
       <p>
-        你的答案 {q.options[a.choice]} · 正确答案 {q.options[q.answer]}
+        你的答案 {q.options[a.choice] ?? '未作答'} · 正确答案{' '}
+        {q.options[q.answer]}
       </p>
       <div className="p-study__insight">
-        <b>{q.feedback[a.choice]}</b>
+        <b>{q.feedback[a.choice] ?? q.hint}</b>
         <p>{q.explanation}</p>
       </div>
       {actions.data.reviews?.[a.lesson] && (

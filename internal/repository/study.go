@@ -49,7 +49,6 @@ func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.Study
 			if err := tx.Create(&plan.NewAnswers).Error; err != nil {
 				return fmt.Errorf("record answers: %w", err)
 			}
-			plan.CheckIn = &model.CheckIn{ID: plan.NewAnswers[0].ID, TaskID: plan.TaskID, CheckInDate: plan.NewAnswers[0].Date, Source: model.CheckInSourcePractice}
 		}
 		if plan.CheckIn != nil {
 			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(plan.CheckIn).Error; err != nil {

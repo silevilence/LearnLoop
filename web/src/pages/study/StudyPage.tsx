@@ -14,6 +14,7 @@ import { EssayList } from './EssayList'
 import { GoalPanel } from './GoalPanel'
 import { AuthorPage } from './AuthorPage'
 import { ImportPage } from './ImportPage'
+import { ExamPage } from './ExamPage'
 import { LessonImage } from './LessonImage'
 import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
@@ -31,7 +32,10 @@ function Workspace({ taskId }: { taskId: string }) {
     <div className="p-study">
       <nav aria-label="课程位置">
         <Link to={'/tasks/' + taskId}>← {data?.title || '返回任务'}</Link>
-        {params.size > 0 && (
+        {params.has('fromExam') && (
+          <Link to={'?exam=' + params.get('fromExam')}>返回三科回顾</Link>
+        )}
+        {params.size > 0 && !data?.exam && (
           <Link to={'/tasks/' + taskId + '/study'}>学习路线</Link>
         )}
       </nav>
@@ -42,6 +46,8 @@ function Workspace({ taskId }: { taskId: string }) {
           className="c-skeleton c-skeleton--large"
           aria-label="正在加载课程"
         />
+      ) : data?.exam || (params.has('exam') && data?.course === 'analyst') ? (
+        <ExamPage {...actions} />
       ) : params.has('create') ? (
         <AuthorPage {...actions} />
       ) : !actions.data.course ? (
@@ -107,6 +113,11 @@ function CourseList({ data, busy, send }: StudyActions) {
           / {data.lessons.length} 节
         </small>
         <h1>学习路线</h1>
+        {data.course === 'analyst' && (
+          <Link className="c-button" to="?exam=home">
+            三科模拟卷
+          </Link>
+        )}
         <Link className="c-button" to="?bank=1">
           导入题库
         </Link>

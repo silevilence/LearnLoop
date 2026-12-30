@@ -89,6 +89,10 @@ type TodayStudy struct {
 func recommend(p model.StudyPlan, title, day string) TodayStudy {
 	d := p.Data
 	item := TodayStudy{TaskID: p.TaskID, Title: title}
+	if d.Exam != nil {
+		item.Mode, item.Name = "exam", "三科模拟卷"
+		return item
+	}
 	for id, r := range d.Reviews {
 		if !isDue(r, day) {
 			continue
@@ -140,7 +144,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 	day := now.Format(time.DateOnly)
 	for _, p := range plans {
 		item := recommend(p, titles[p.TaskID], day)
-		if a := agenda(&p.Data, now); a != nil && item.Mode != "resume" {
+		if a := agenda(&p.Data, now); a != nil && item.Mode != "resume" && item.Mode != "exam" {
 			if len(a.Steps) == 0 {
 				continue
 			}

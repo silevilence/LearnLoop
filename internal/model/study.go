@@ -13,6 +13,8 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Exam     *MockPaper
+	Exams    []ExamResult
 	Goal     *Goal
 	Budget   DayBudget
 	Writings []Writing

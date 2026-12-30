@@ -24,6 +24,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Paper    *PaperInput   `json:"paper"`
 	Bank     []BankInput   `json:"bank"`
 	Draft    *course.Draft `json:"draft"`
 	Goal     *model.Goal   `json:"goal"`
@@ -43,6 +44,8 @@ type StudyCommand struct {
 	Params   []int         `json:"params"`
 }
 type StudyView struct {
+	Exam      *ExamView                       `json:"exam,omitempty"`
+	Exams     []model.ExamResult              `json:"exams,omitempty"`
 	Preview   []BankRow                       `json:"preview,omitempty"`
 	Goal      *model.Goal                     `json:"goal,omitempty"`
 	Agenda    *Agenda                         `json:"agenda,omitempty"`
@@ -66,12 +69,18 @@ type StudyView struct {
 func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
 	d := p.Data
 	v := StudyView{TaskID: task.ID, Title: task.Title, Revision: p.Revision, Course: d.Course, Progress: d.Progress, Current: d.Current, Today: now.Format(time.DateOnly), Lessons: []course.Lesson{}}
+	v.ServerNow = now.UnixMilli()
+	if d.Exam != nil {
+		v.Exam = publicExam(d.Exam)
+		v.History = []model.StudyAnswer{}
+		return v
+	}
+	v.Exams = d.Exams
 	for _, lesson := range d.Lessons {
 		lesson.Questions = nil
 		v.Lessons = append(v.Lessons, lesson)
 	}
 	v.Open = publicQuestion(d.Open)
-	v.ServerNow = now.UnixMilli()
 	for _, l := range additions(&d) {
 		v.Available = append(v.Available, l.Title)
 	}
@@ -96,12 +105,14 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 		return StudyView{}, fmt.Errorf("study record: %w", err)
 	}
 	now := s.now()
-	if expireWritings(&plan, now) {
+	if expireTimedWork(&plan, now) {
 		plan.Revision++
 		if err := s.repo.SaveStudy(ctx, plan); err != nil {
 			return StudyView{}, fmt.Errorf("save expired writing: %w", err)
 		}
 		plan.CheckIn = nil
+		plan.History = append(plan.NewAnswers, plan.History...)
+		plan.NewAnswers = nil
 	}
 	if c.Action == "collect" {
 		return studyView(task, plan, now), nil
@@ -114,6 +125,9 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	}
 	if plan.Revision != c.Revision {
 		return StudyView{}, repository.ErrStudyConflict
+	}
+	if plan.Data.Exam != nil && c.Action != "saveExam" && c.Action != "finishExam" {
+		return StudyView{}, ErrInvalidInput
 	}
 	if c.Action == "previewBank" {
 		v := studyView(task, plan, now)
@@ -153,6 +167,10 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "startExam":
+		return startExam(p, c.Minutes, now)
+	case "saveExam", "finishExam":
+		return saveExam(p, c, now)
 	case "importBank":
 		return importBank(d, c.Bank)
 	case "publish":

@@ -78,7 +78,32 @@ export interface Step {
   minutes: number
   attempt?: string
 }
+export interface Exam {
+  id: string
+  deadline: number
+  items: (Question & { lesson: string; kind: string })[]
+  choices: number[]
+  case: Writing
+  essay: Writing
+}
+export interface PaperInput {
+  choices: number[]
+  caseTexts: string[]
+  essay: string
+}
+export interface ExamResult {
+  id: string
+  date: string
+  timeout: boolean
+  objectives: string[]
+  correct: number
+  unanswered: number
+  caseId: string
+  essayId: string
+}
 export interface Study {
+  exam?: Exam
+  exams?: ExamResult[]
   preview?: BankRow[]
   goal?: Goal
   agenda?: {
@@ -140,6 +165,8 @@ export interface BankRow extends DraftQuestion {
   problem?: string
 }
 export type Command =
+  | { action: 'startExam'; minutes: number }
+  | { action: 'saveExam' | 'finishExam'; attempt: string; paper: PaperInput }
   | { action: 'previewBank' | 'importBank'; bank: unknown[] }
   | { action: 'publish'; draft: Draft }
   | { action: 'setGoal'; goal: Goal | null }
@@ -182,7 +209,7 @@ export interface TodayStudy {
   title: string
   lesson: string
   name: string
-  mode: 'resume' | Step['kind']
+  mode: 'resume' | 'exam' | Step['kind']
   attempt?: string
   count: number
   due?: string
