@@ -29,6 +29,7 @@ func Lessons() ([]course.Lesson, error) {
 	scope := PublicScope()
 	units := []unit{
 		cacheUnit(),
+		requestUnit(),
 	}
 	lessons := make([]course.Lesson, 0, len(units))
 	for _, u := range units {

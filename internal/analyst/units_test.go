@@ -44,6 +44,8 @@ func TestSpotlightLabs(t *testing.T) {
 		cell, result string
 	}{
 		{"k1-2", 3, 3, "替换甲", "2 次未命中"},
+		{"k2-2", 2, 1, "没有地址", "尚未到达应用"},
+		{"k2-2", 4, 3, "无可用实例", "网关"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
