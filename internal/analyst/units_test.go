@@ -69,6 +69,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k12-3", 3, 2, "真和假", "100%"},
 		{"k13-7", 1, 2, "99", "未满足对账"},
 		{"k13-7", 2, 3, "演练", "可切换"},
+		{"k14-1", 1, 1, "4 < 5", "不兼容"},
+		{"k14-1", 2, 3, "回归测试", "仍需验证"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
