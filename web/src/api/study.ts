@@ -1,5 +1,6 @@
 import { request } from './request'
 export interface Question {
+  repeat?: boolean
   id: string
   params?: number[]
   prompt: string
@@ -29,6 +30,10 @@ export interface Progress {
   params?: number[]
 }
 export interface Study {
+  reviews?: Record<
+    string,
+    { due: string; last: string; streak: number; needsVariant: boolean }
+  > | null
   notes?: Record<string, string>
   open?: Question & {
     lesson: string
@@ -49,7 +54,7 @@ export interface Study {
 export type Command =
   | { action: 'note'; attempt: string; note: string }
   | { action: 'correct'; attempt: string }
-  | { action: 'open'; lesson: string }
+  | { action: 'open' | 'review'; lesson: string }
   | { action: 'submit'; attempt: string; choice: number }
   | { action: 'hint'; attempt: string }
   | { action: 'enroll'; course: string }
@@ -58,6 +63,7 @@ export type Command =
 
 const path = (id: string) => `/tasks/${encodeURIComponent(id)}/study`
 export interface Answer {
+  repeat?: boolean
   id: string
   lesson: string
   kind: string
@@ -69,7 +75,18 @@ export interface Answer {
   hinted: boolean
   date: string
 }
+export interface TodayStudy {
+  taskId: string
+  title: string
+  lesson: string
+  name: string
+  mode: 'resume' | 'review' | 'learn'
+  attempt?: string
+  count: number
+  due?: string
+}
 export const studyApi = {
+  today: () => request<TodayStudy[]>('/study/today'),
   load: (id: string) => request<Study>(path(id)),
   save: (study: Study, command: Command) =>
     request<Study>(path(study.taskId), {

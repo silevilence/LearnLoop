@@ -12,6 +12,7 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Reviews  map[string]Review
 	Notes    map[string]string
 	Open     *StudyAnswer
 	Course   string
@@ -20,8 +21,17 @@ type StudyData struct {
 	Current  string
 }
 
+// Each lesson tests one skill. Changing the wording does not create a new due item.
+type Review struct {
+	Due          string `json:"due"`
+	Last         string `json:"last"`
+	Streak       int    `json:"streak"`
+	NeedsVariant bool   `json:"needsVariant"`
+}
+
 // StudyAnswer freezes both the question and the marking rule at opening time.
 type StudyAnswer struct {
+	Repeat   bool            `json:"repeat"`
 	ID       string          `gorm:"primaryKey;size:36" json:"id"`
 	TaskID   string          `gorm:"index;not null" json:"-"`
 	Lesson   string          `json:"lesson"`

@@ -61,3 +61,13 @@ func (r *GormLearningRepository) SaveStudy(ctx context.Context, plan model.Study
 	}
 	return nil
 }
+
+func (r *GormLearningRepository) ActiveStudyPlans(ctx context.Context) ([]model.StudyPlan, error) {
+	var plans []model.StudyPlan
+	db := r.db.WithContext(ctx)
+	active := db.Model(&model.StudyTask{}).Select("id").Where("status = ?", model.TaskStatusInProgress)
+	if err := db.Where("task_id IN (?)", active).Order("task_id").Find(&plans).Error; err != nil {
+		return nil, fmt.Errorf("list active courses: %w", err)
+	}
+	return plans, nil
+}

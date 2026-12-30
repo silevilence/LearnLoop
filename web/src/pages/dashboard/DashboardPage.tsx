@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
 import { useToast } from '../../components/ui/useToast'
 import { StudyLandscape } from './StudyLandscape'
+import { StudyToday } from '../study/StudyToday'
 
 export function DashboardPage() {
   const pending = useTodos()
@@ -105,6 +106,7 @@ export function DashboardPage() {
           </div>
         </div>
       </header>
+      {!!active.length && <StudyToday />}
       {first && !pending.error && !error ? (
         <section className="c-panel">
           <EmptyState

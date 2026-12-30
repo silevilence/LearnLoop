@@ -155,3 +155,56 @@ it('错题回到原图并保留考点筛选', async () => {
   fireEvent.click(screen.getByText('返回错题本'))
   expect(screen.getByRole('combobox')).toHaveValue('flow')
 })
+
+it('将首答、待复测、未完成分开，能打开到期变式和原答卷', async () => {
+  const first = {
+    id: 'attempt',
+    lesson: 'x',
+    mode: 'first',
+    correct: false,
+    date: '2026-12-28',
+    question: { prompt: '原题' },
+  }
+  const data = {
+    taskId: 't',
+    title: '备考',
+    course: 'analyst',
+    revision: 2,
+    today: '2026-12-29',
+    lessons: [{ id: 'x', title: '流量' }],
+    history: [first],
+    progress: {},
+    reviews: { x: { due: '2026-12-29', streak: 0 } },
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_: string, init: RequestInit) => ({
+      ok: true,
+      json: async () => ({
+        code: 0,
+        data:
+          init.method === 'POST' &&
+          JSON.parse(String(init.body)).action === 'review'
+            ? {
+                ...data,
+                open: {
+                  id: 'new',
+                  mode: 'review',
+                  options: ['a', 'b'],
+                  prompt: '全新的问法',
+                },
+              }
+            : data,
+      }),
+    })),
+  )
+  show()
+  expect(await screen.findByText(/独立首答答对 0 \/ 1/)).toBeVisible()
+  fireEvent.click(screen.getByText(/仍需练习/))
+  expect(screen.getByRole('link', { name: /首答.*答错/ })).toHaveAttribute(
+    'href',
+    '/tasks/t/study?answer=attempt',
+  )
+  fireEvent.click(screen.getByText('开始复测'))
+  expect(await screen.findByText('全新的问法')).toBeVisible()
+})

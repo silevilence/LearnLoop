@@ -63,7 +63,8 @@ function AnswerForm({
           : q.hint
             ? '辅助练习'
             : '独立作答'}{' '}
-        · 单选
+        · {q.mode === 'review' ? '跨天复测 · ' : ''}
+        {q.repeat ? '旧题重练 · ' : ''}单选
       </small>
       <h1>{q.prompt}</h1>
       {q.kind === 'flow' && q.params && <FlowDiagram params={q.params} />}
@@ -133,7 +134,7 @@ function AnswerResult({
           : a.hinted
             ? '辅助练习'
             : '独立作答'}{' '}
-        · 第 {a.version} 版
+        · {a.mode === 'review' ? '跨天复测 · ' : ''}第 {a.version} 版
       </small>
       <h1>{a.correct ? '答对了' : '再想一想'}</h1>
       <h2>{q.prompt}</h2>
@@ -150,6 +151,17 @@ function AnswerResult({
         <b>{q.feedback[a.choice]}</b>
         <p>{q.explanation}</p>
       </div>
+      {actions.data.reviews?.[a.lesson] && (
+        <p>
+          {actions.data.reviews[a.lesson].needsVariant
+            ? '还缺一道不同的题，请补题后复测。'
+            : actions.data.reviews[a.lesson].due
+              ? '当前复测日 ' +
+                actions.data.reviews[a.lesson].due +
+                ' · 订正和看提示都不抵扣复测。'
+              : '已通过两次复测，答卷保留在历史中。'}
+        </p>
+      )}
       <Revisit answer={a} {...actions} />
       <div className="p-study__actions">
         <Link to={'?lesson=' + a.lesson} className="c-button">

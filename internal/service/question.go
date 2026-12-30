@@ -10,6 +10,7 @@ import (
 
 // OpenQuestion intentionally excludes the solution, feedback and answer key.
 type OpenQuestion struct {
+	Repeat  bool     `json:"repeat"`
 	ID      string   `json:"id"`
 	Lesson  string   `json:"lesson"`
 	Mode    string   `json:"mode"`
@@ -26,6 +27,7 @@ func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
 	}
 	q := a.Question
 	v := &OpenQuestion{ID: a.ID, Lesson: a.Lesson, Kind: a.Kind, Mode: a.Mode, Prompt: q.Prompt, Params: q.Params, Options: q.Options}
+	v.Repeat = a.Repeat
 	if a.Hinted {
 		v.Hint = q.Hint
 	}
@@ -48,19 +50,31 @@ func openAnswer(p *model.StudyPlan, l *course.Lesson, q course.Question, mode st
 func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	a := d.Open
-	if c.Action == "open" {
+	if c.Action == "open" || c.Action == "review" {
 		lesson := findLesson(d, c.Lesson)
 		if lesson == nil || a != nil || len(lesson.Questions) == 0 {
 			return ErrInvalidInput
 		}
 		mode := "first"
 		for _, prev := range p.History {
-			if prev.Lesson == lesson.ID {
+			if prev.Lesson == lesson.ID && !prev.Hinted && prev.Mode != "correction" {
 				mode = "extra"
 				break
 			}
 		}
-		d.Open = openAnswer(p, lesson, lesson.Questions[0], mode)
+		r := d.Reviews[lesson.ID]
+		if c.Action == "review" {
+			if !isDue(r, now.Format(time.DateOnly)) {
+				return ErrInvalidInput
+			}
+			mode = "review"
+		}
+		q, repeat, ok := nextQuestion(p, lesson, mode)
+		if !ok {
+			return ErrInvalidInput
+		}
+		d.Open = openAnswer(p, lesson, q, mode)
+		d.Open.Repeat = repeat
 		d.Current = lesson.ID
 		return nil
 	}
@@ -79,6 +93,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	a.Correct = a.Choice == a.Question.Answer
 	a.Date = now.Format(time.DateOnly)
 	a.Sequence = p.Revision + 1
+	updateReview(d, *a, now)
 	p.NewAnswers = append(p.NewAnswers, *a)
 	d.Open = nil
 	return nil
@@ -105,8 +120,11 @@ func revisit(p *model.StudyPlan, c StudyCommand) error {
 			return ErrInvalidInput
 		}
 		q := a.Question
-		if len(l.Questions) > 1 && l.Questions[1].ID != q.ID {
-			q = l.Questions[1]
+		for _, alt := range l.Questions {
+			if correctionOnly(l, alt) {
+				q = alt
+				break
+			}
 		}
 		d.Open = openAnswer(p, l, q, "correction")
 		return nil

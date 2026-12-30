@@ -1,0 +1,155 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"time"
+
+	"learnloop/internal/course"
+	"learnloop/internal/model"
+)
+
+func isDue(r model.Review, day string) bool {
+	return !r.NeedsVariant && r.Due != "" && r.Due <= day
+}
+
+func correctionOnly(l *course.Lesson, q course.Question) bool {
+	// Older enrollments predate the dedicated correction flag.
+	return q.Correction || l.ID == "flow" && q.ID == "B"
+}
+
+// Pick unseen examples first. A reminder never repeats the last tested example.
+func nextQuestion(p *model.StudyPlan, l *course.Lesson, mode string) (course.Question, bool, bool) {
+	seen := make(map[string]int)
+	for i, a := range p.History {
+		if a.Lesson == l.ID && seen[a.Question.ID] == 0 {
+			seen[a.Question.ID] = i + 1
+		}
+	}
+	var oldest course.Question
+	rank := 0
+	for _, q := range l.Questions {
+		if correctionOnly(l, q) || mode == "review" && q.ID == p.Data.Reviews[l.ID].Last {
+			continue
+		}
+		if seen[q.ID] == 0 {
+			return q, false, true
+		}
+		if seen[q.ID] > rank {
+			rank = seen[q.ID]
+			oldest = q
+		}
+	}
+	return oldest, true, rank > 0
+}
+
+func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
+	if a.Hinted || a.Mode == "correction" {
+		return
+	}
+	r := d.Reviews[a.Lesson]
+	if !a.Correct {
+		r = model.Review{Due: now.AddDate(0, 0, 1).Format(time.DateOnly), Last: a.Question.ID, NeedsVariant: true}
+		if l := findLesson(d, a.Lesson); l != nil {
+			for _, q := range l.Questions {
+				if q.ID != r.Last && !correctionOnly(l, q) {
+					r.NeedsVariant = false
+					break
+				}
+			}
+		}
+	} else if a.Mode == "review" && isDue(r, a.Date) && r.Last != a.Question.ID {
+		r.Streak++
+		r.Last = a.Question.ID
+		r.Due = ""
+		if r.Streak < 2 {
+			r.Due = now.AddDate(0, 0, 3).Format(time.DateOnly)
+		}
+	} else {
+		return
+	}
+	if d.Reviews == nil {
+		d.Reviews = map[string]model.Review{}
+	}
+	d.Reviews[a.Lesson] = r
+}
+
+type TodayStudy struct {
+	TaskID  string `json:"taskId"`
+	Title   string `json:"title"`
+	Lesson  string `json:"lesson"`
+	Name    string `json:"name"`
+	Mode    string `json:"mode"`
+	Attempt string `json:"attempt,omitempty"`
+	Count   int    `json:"count"`
+	Due     string `json:"due,omitempty"`
+}
+
+func recommend(p model.StudyPlan, title, day string) TodayStudy {
+	d := p.Data
+	item := TodayStudy{TaskID: p.TaskID, Title: title}
+	for id, r := range d.Reviews {
+		if !isDue(r, day) {
+			continue
+		}
+		item.Count++
+		if item.Due == "" || r.Due < item.Due || r.Due == item.Due && id < item.Lesson {
+			item.Lesson, item.Mode, item.Due = id, "review", r.Due
+		}
+	}
+	if d.Open != nil {
+		item.Mode, item.Attempt, item.Lesson = "resume", d.Open.ID, d.Open.Lesson
+	} else if item.Mode == "" {
+		if d.Current != "" && !d.Progress[d.Current].Read {
+			item.Mode, item.Lesson = "learn", d.Current
+		} else {
+			for _, l := range d.Lessons {
+				if !d.Progress[l.ID].Read {
+					item.Mode, item.Lesson = "learn", l.ID
+					break
+				}
+			}
+		}
+	}
+	if l := findLesson(&d, item.Lesson); l != nil {
+		item.Name = l.Title
+	}
+	return item
+}
+func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
+	plans, err := s.repo.ActiveStudyPlans(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("study recommendations: %w", err)
+	}
+	result := []TodayStudy{}
+	if len(plans) == 0 {
+		return result, nil
+	}
+	tasks, err := s.repo.ListTasks(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("study titles: %w", err)
+	}
+	titles := map[string]string{}
+	for _, t := range tasks {
+		if t.Status == model.TaskStatusInProgress {
+			titles[t.ID] = t.Title
+		}
+	}
+	day := s.now().Format(time.DateOnly)
+	for _, p := range plans {
+		item := recommend(p, titles[p.TaskID], day)
+		if item.Mode != "" && item.Title != "" {
+			result = append(result, item)
+		}
+	}
+	rank := map[string]int{"resume": 0, "review": 1, "learn": 2}
+	sort.SliceStable(result, func(i, j int) bool {
+		a, b := result[i], result[j]
+		if a.Mode != b.Mode {
+			return rank[a.Mode] < rank[b.Mode]
+		}
+		return a.Due < b.Due
+	})
+	return result, nil
+}

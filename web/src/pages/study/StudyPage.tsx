@@ -6,6 +6,7 @@ import { useStudy, type StudyActions } from './useStudy'
 import type { Lesson } from '../../api/study'
 import { LessonLab } from './LessonLab'
 import { Mistakes } from './Mistakes'
+import { ReviewPanel } from './ReviewPanel'
 import { AnswerPage, PracticeButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -93,6 +94,9 @@ function CourseList({ data, busy, send }: StudyActions) {
           </Button>
         )}
       </section>
+      {!!data.lessons.length && (
+        <ReviewPanel data={data} busy={busy} send={send} />
+      )}
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
       )}

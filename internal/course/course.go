@@ -19,6 +19,7 @@ type Lesson struct {
 	Questions []Question `json:"questions,omitempty"`
 }
 type Question struct {
+	Correction  bool     `json:"correction,omitempty"`
 	ID          string   `json:"id"`
 	Prompt      string   `json:"prompt"`
 	Params      []int    `json:"params,omitempty"`

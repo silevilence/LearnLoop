@@ -10,6 +10,8 @@ import (
 )
 
 type StudyRepository interface {
+	ActiveStudyPlans(context.Context) ([]model.StudyPlan, error)
+	ListTasks(context.Context) ([]model.StudyTask, error)
 	GetTask(context.Context, string) (model.StudyTask, error)
 	Study(context.Context, string) (model.StudyPlan, error)
 	SaveStudy(context.Context, model.StudyPlan) error
@@ -33,6 +35,7 @@ type StudyCommand struct {
 	Params   []int  `json:"params"`
 }
 type StudyView struct {
+	Reviews  map[string]model.Review         `json:"reviews"`
 	Notes    map[string]string               `json:"notes"`
 	History  []model.StudyAnswer             `json:"history"`
 	Open     *OpenQuestion                   `json:"open,omitempty"`
@@ -55,6 +58,7 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 	}
 	v.Open = publicQuestion(d.Open)
 	v.Notes = d.Notes
+	v.Reviews = d.Reviews
 	v.History = append(p.NewAnswers, p.History...)
 	if v.History == nil {
 		v.History = []model.StudyAnswer{}
@@ -117,7 +121,7 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 	if c.Action == "correct" || c.Action == "note" {
 		return revisit(p, c)
 	}
-	if c.Action == "submit" || c.Action == "hint" || c.Action == "open" {
+	if c.Action == "submit" || c.Action == "hint" || c.Action == "open" || c.Action == "review" {
 		return practiceQuestion(p, c, now)
 	}
 	l := findLesson(d, c.Lesson)

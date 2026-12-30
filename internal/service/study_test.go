@@ -88,3 +88,111 @@ func TestStudyNotes(t *testing.T) {
 		t.Fatal("note missing")
 	}
 }
+
+func (tr *studyTrial) advance(days int) {
+	tr.day = tr.day.AddDate(0, 0, days)
+	tr.do(StudyCommand{})
+}
+func TestStudyAcrossDays(t *testing.T) {
+	tr := newTrial(t)
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	first := tr.submit(3)
+	tr.do(StudyCommand{Action: "correct", Attempt: first.ID})
+	tr.submit(2)
+	if r := tr.state.Reviews["flow"]; r.Due != "2026-12-29" || r.Streak != 0 {
+		t.Fatalf("Monday %+v", r)
+	}
+	tr.advance(1)
+	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+	old := tr.state
+	if tr.submit(2).Question.ID != "C" || tr.state.Reviews["flow"].Due != "2027-01-01" {
+		t.Fatal("Tuesday review")
+	}
+	other := 0
+	if _, err := tr.s.Workspace(context.Background(), tr.task, StudyCommand{Revision: old.Revision, Action: "submit", Attempt: old.Open.ID, Choice: &other}); err == nil {
+		t.Fatal("concurrent answer changed result")
+	}
+	tr.advance(3)
+	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+	if tr.submit(0).Question.ID != "D" || tr.state.Reviews["flow"].Due != "" || tr.state.Reviews["flow"].Streak != 2 {
+		t.Fatal("Friday pass")
+	}
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	tr.submit(0)
+	if tr.state.Reviews["flow"].Due != "2027-01-02" {
+		t.Fatal("second mistake did not restart")
+	}
+}
+
+func TestStudyTodayAndDeferrals(t *testing.T) {
+	tr := newTrial(t)
+	ctx := context.Background()
+	check := func(mode string, count int, due string) {
+		t.Helper()
+		items, err := tr.s.Today(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if mode == "" && len(items) == 0 {
+			return
+		}
+		if len(items) != 1 || items[0].Mode != mode || items[0].Count != count || items[0].Due != due {
+			t.Fatalf("expected %s %s, got %+v", mode, due, items)
+		}
+	}
+	check("learn", 0, "")
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	check("resume", 0, "")
+	tr.submit(0)
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	tr.submit(2)
+	if tr.state.Reviews["flow"].Streak != 0 {
+		t.Fatal("early answer counted")
+	}
+	tr.advance(1)
+	check("review", 1, "2026-12-29")
+	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+	tr.do(StudyCommand{Action: "hint", Attempt: tr.state.Open.ID})
+	check("resume", 1, "2026-12-29")
+	tr.submit(0)
+	check("review", 1, "2026-12-29")
+	task, err := tr.repo.GetTask(ctx, tr.task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.Status = model.TaskStatusCompleted
+	if err := tr.repo.SaveTask(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	tr.advance(10)
+	check("", 0, "")
+	task.Status = model.TaskStatusInProgress
+	if err := tr.repo.SaveTask(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	check("review", 1, "2026-12-29")
+	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+	tr.submit(0)
+	if len(tr.state.Reviews) != 1 || tr.state.Reviews["flow"].Due != "2027-01-09" {
+		t.Fatal("one group per skill")
+	}
+	tr.advance(1)
+	check("review", 1, "2027-01-09")
+}
+func TestStudyFirstPassOrNoVariation(t *testing.T) {
+	tr := newTrial(t)
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	tr.submit(2)
+	if len(tr.state.Reviews) != 0 {
+		t.Fatal("correct first answer created review")
+	}
+	plan, err := tr.repo.Study(context.Background(), tr.task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.Data.Lessons[0].Questions = plan.Data.Lessons[0].Questions[:1]
+	updateReview(&plan.Data, model.StudyAnswer{Lesson: "flow", Question: plan.Data.Lessons[0].Questions[0]}, tr.day)
+	if r := plan.Data.Reviews["flow"]; !r.NeedsVariant || isDue(r, "2027-01-15") {
+		t.Fatal("must request a new variant")
+	}
+}
