@@ -48,6 +48,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k2-2", 4, 3, "无可用实例", "网关"},
 		{"k3-4", 1, 2, "茶杯", "多对多"},
 		{"k3-4", 2, 2, "？", "缺少订单号"},
+		{"k4-7", 2, 3, "引用采购单", "分别负责"},
+		{"k4-7", 3, 2, "审批缺失", "授权依据"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
