@@ -82,11 +82,22 @@ export interface Sitting {
   vacant?: number
 }
 export type MockCommand =
+  | {
+      action: 'beginMock'
+      kind: MockMode
+      item: string
+      version: string
+      confirmed: true
+    }
   | { action: 'saveMock'; attempt: string; card: MockDraft }
   | {
-      action: 'handKnowledge' | 'handCases'
+      action: 'handKnowledge' | 'handCases' | 'handEssay'
       attempt: string
       confirmed: true
       card: MockDraft
     }
-  | { action: 'enterCases' | 'skipCases'; attempt: string; confirmed: true }
+  | {
+      action: 'enterCases' | 'skipCases' | 'openEssay'
+      attempt: string
+      confirmed: true
+    }

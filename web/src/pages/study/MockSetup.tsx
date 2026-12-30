@@ -1,4 +1,7 @@
-import type { ExamRules, MockMode } from '../../types/simulation'
+import { useState } from 'react'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { ExamRules, MockMode, PaperOption } from '../../types/simulation'
 import { Button } from '../../components/ui/Button'
 import type { StudyActions } from './useStudy'
 
@@ -57,6 +60,8 @@ const modes: [MockMode, string][] = [
   ['short', '短练'],
 ]
 export function MockSetup({ data, busy, send }: StudyActions) {
+  const [selected, select] = useState<PaperOption>()
+  const [, setParams] = useSearchParams()
   const v = data.simulation
   if (!v) return null
   return (
@@ -128,9 +133,52 @@ export function MockSetup({ data, busy, send }: StudyActions) {
                       : '未见过'}
                 </small>
               </div>
-              {!p.ready && <small>待完成内容校验</small>}
+              {!p.ready ? (
+                <small>待完成内容校验</small>
+              ) : data.open ? (
+                <Link className="p-study__link" to={'?answer=' + data.open.id}>
+                  先完成未交题
+                </Link>
+              ) : (
+                <Button
+                  disabled={busy}
+                  variant={i === 0 ? 'primary' : 'secondary'}
+                  onClick={() => select(p)}
+                >
+                  开始{p.name}
+                </Button>
+              )}
             </div>
           ))}
+          {selected && (
+            <ConfirmDialog
+              title={'开始' + selected.name + '？'}
+              danger={false}
+              loading={busy}
+              description={
+                (v.mode === 'strict'
+                  ? '严格模式有最早交卷时间。'
+                  : '整卷练习可以提前交卷。') +
+                '确认后立即计时，离线不会暂停。综合与案例共 ' +
+                v.rules.joint +
+                ' 分钟，论文另开。打开后记为已见卷。'
+              }
+              actionLabel="确认开考"
+              onCancel={() => select(undefined)}
+              onConfirm={async () => {
+                const next = await send({
+                  action: 'beginMock',
+                  kind: v.mode,
+                  version: v.rules.version,
+                  item: selected.code,
+                  confirmed: true,
+                })
+                if (next?.simulation?.active)
+                  setParams({ exam: next.simulation.active.id })
+                else if (!next) select(undefined)
+              }}
+            />
+          )}
         </>
       )}
     </section>

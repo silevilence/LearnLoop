@@ -44,6 +44,8 @@ func firstSubmission(s *model.Sitting) int64 {
 		return 0
 	}
 	switch s.Phase {
+	case "essay":
+		return s.Deadline()
 	case "knowledge":
 		return s.Started + int64(s.Rules.Earliest)*60000
 	case "case":
@@ -91,13 +93,13 @@ func beginMock(d *model.StudyData, c StudyCommand, now time.Time) error {
 	return course.ContentIssue("试卷未就绪，请重新选择")
 }
 
-func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
+func advanceSitting(p *model.StudyPlan, s *model.Sitting, c StudyCommand, now time.Time) error {
 	if s.ID != c.Attempt || c.Action != "saveMock" && !c.Confirmed {
 		return ErrInvalidInput
 	}
 	at := now.UnixMilli()
 	if c.Action == "saveMock" || c.Card != nil {
-		if c.Action != "saveMock" && c.Action != "handKnowledge" && c.Action != "handCases" {
+		if c.Action != "saveMock" && c.Action != "handKnowledge" && c.Action != "handCases" && c.Action != "handEssay" {
 			return ErrInvalidInput
 		}
 		if err := storeCard(s, c.Card, at); err != nil {
@@ -108,6 +110,25 @@ func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
 		}
 	}
 	switch c.Action {
+	case "openEssay":
+		if s.Phase != "break" {
+			return ErrInvalidInput
+		}
+		s.Phase = "essay"
+		s.EssayStart = at
+		s.SavedAt = 0
+		s.Essay = newCard("essay", s.Sheet.Essays)
+	case "handEssay":
+		if s.Phase != "essay" {
+			return ErrInvalidInput
+		}
+		if at < firstSubmission(s) {
+			return course.ContentIssue("严格模式论文到时收卷，不能提前结束")
+		}
+		if len(s.Essay.Picks) != 1 {
+			return course.ContentIssue("请先确认一篇论文作为交卷稿")
+		}
+		finishSitting(p, s, now, false)
 	case "handKnowledge":
 		if s.Phase != "knowledge" {
 			return ErrInvalidInput
@@ -122,6 +143,7 @@ func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
 		}
 		if c.Action == "enterCases" {
 			s.CaseEntered = true
+			s.SavedAt = 0
 		} else {
 			s.CaseEnd, s.CaseAbsent, s.Phase = at, true, "break"
 		}
@@ -144,7 +166,11 @@ func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
 
 // A single request may cross both deadlines. Earlier subjects end at their
 // original deadline even when the first reconnection comes much later.
-func expireSitting(s *model.Sitting, now time.Time) bool {
+func expireSitting(p *model.StudyPlan, s *model.Sitting, now time.Time) bool {
+	if s.Phase == "essay" && now.UnixMilli() >= s.Deadline() {
+		finishSitting(p, s, time.UnixMilli(s.Deadline()).In(now.Location()), true)
+		return true
+	}
 	changed := false
 	if s.Phase == "knowledge" && now.UnixMilli() >= s.Deadline() {
 		s.KnowledgeEnd, s.KnowledgeTimeout, s.Phase = s.Deadline(), true, "case"

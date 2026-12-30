@@ -57,6 +57,9 @@ func projectCard(s *model.Sitting, v *SittingView) {
 			v.Items = prompts(s.Sheet.Cases)
 			v.Draft = &s.Cases
 		}
+	case "essay":
+		v.Items = prompts(s.Sheet.Essays)
+		v.Draft = &s.Essay
 	case "break":
 		if s.CaseAbsent {
 			return
@@ -74,7 +77,7 @@ func projectCard(s *model.Sitting, v *SittingView) {
 			}
 		}
 	}
-	if v.Draft != nil && (s.Phase == "knowledge" || s.SavedAt >= s.KnowledgeEnd) {
+	if v.Draft != nil {
 		v.SavedAt = s.SavedAt
 	}
 }
@@ -101,6 +104,11 @@ func storeCard(s *model.Sitting, d *model.MockDraft, at int64) error {
 			return err
 		}
 		s.Cases = *d
+	case "essay":
+		if !validTexts(d, s.Sheet.Essays) || len(d.Picks) > 1 || len(d.Picks) == 1 && (d.Picks[0] < 1 || d.Picks[0] > len(s.Sheet.Essays)) {
+			return ErrInvalidInput
+		}
+		s.Essay = *d
 	default:
 		return ErrInvalidInput
 	}

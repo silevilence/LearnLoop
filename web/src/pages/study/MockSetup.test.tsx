@@ -56,3 +56,33 @@ it('显示同源重做提示与未接触试卷', () => {
   expect(screen.getByText(/优先推荐.*未见过/)).toBeVisible()
   expect(screen.getByText(/重做.*同源材料/)).toBeVisible()
 })
+
+it('未确认前不开始计时，确认后发送所选卷和规则版本', () => {
+  const data = sampleStudy({
+    simulation: {
+      mode: 'strict',
+      batches: [rules],
+      rules,
+      shortSeen: false,
+      papers: [
+        { code: 'A', name: '甲卷', version: '1', seen: false, ready: true },
+      ],
+    },
+  })
+  const send = vi.fn().mockResolvedValue(data)
+  render(
+    <MemoryRouter>
+      <ExamPage data={data} busy={false} send={send} />
+    </MemoryRouter>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: '开始甲卷' }))
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: '确认开考' }))
+  expect(send).toHaveBeenCalledWith({
+    action: 'beginMock',
+    kind: 'strict',
+    item: 'A',
+    version: 'v1',
+    confirmed: true,
+  })
+})

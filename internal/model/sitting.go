@@ -11,7 +11,10 @@ type MockDraft struct {
 }
 
 type Sitting struct {
-	Knowledge, Cases                                       MockDraft
+	EssayStart, EssayEnd                                   int64
+	EssayTimeout                                           bool
+	Date                                                   string
+	Knowledge, Cases, Essay                                MockDraft
 	SavedAt                                                int64
 	ID, Mode, Phase                                        string
 	Seen                                                   bool
@@ -32,6 +35,8 @@ func (s *Sitting) Deadline() int64 {
 	switch s.Phase {
 	case "knowledge":
 		return s.Started + int64(s.Rules.Lock)*60000
+	case "essay":
+		return s.EssayStart + int64(s.Rules.Essay)*60000
 	case "case":
 		return s.Started + int64(s.Rules.Joint)*60000
 	}

@@ -240,7 +240,7 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	if s := d.ActiveMock(); s != nil {
-		return advanceSitting(s, c, now)
+		return advanceSitting(p, s, c, now)
 	}
 	switch c.Action {
 	case "beginMock":

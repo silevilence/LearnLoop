@@ -6,6 +6,7 @@ import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { useStudyDraft } from '../../hooks/useStudyDraft'
 import { useTimedSave } from '../../hooks/useTimedSave'
 import type { MockDraft, Sitting } from '../../types/simulation'
+import { MockEssay } from './MockEssay'
 import { Countdown } from './Countdown'
 import { blanks, selectionWarning } from '../../utils/mockCard'
 import { CasePicks, NavigationCard, MockQuestion } from './MockCard'
@@ -98,7 +99,8 @@ function CaseEntry({ active: s, data, send, busy }: Props) {
     </section>
   )
 }
-function BreakPage({ active: s, data }: Props) {
+function BreakPage({ active: s, data, busy, send }: Props) {
+  const [confirm, setConfirm] = useState(false)
   return (
     <section className="c-panel p-study__stack">
       <h2>
@@ -114,6 +116,34 @@ function BreakPage({ active: s, data }: Props) {
         可先休息。论文单独计时 {data.simulation!.rules.essay}{' '}
         分钟，整场结束后开放解析。
       </p>
+      <Button
+        variant="primary"
+        disabled={busy}
+        onClick={() => setConfirm(true)}
+      >
+        开始论文
+      </Button>
+      {confirm && (
+        <ConfirmDialog
+          title="单独开始论文？"
+          description={
+            '现在开始计时 ' +
+            data.simulation!.rules.essay +
+            ' 分钟。' +
+            (data.simulation!.mode === 'strict'
+              ? '严格模式到时自动收卷。'
+              : '整卷练习允许提前交卷。') +
+            '请确认选题，只有交卷稿会参与评阅。'
+          }
+          actionLabel="确认开考"
+          danger={false}
+          loading={busy}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() =>
+            void send({ action: 'openEssay', attempt: s.id, confirmed: true })
+          }
+        />
+      )}
     </section>
   )
 }
@@ -136,7 +166,14 @@ function ActiveCard({
   const status = useTimedSave(dirty, busy, raw, save)
   const earliest = useDeadline(s.earliest, data.serverNow ?? 0)
   const warning = selectionWarning(card, data.simulation!.rules.format)
-  const ready = !busy && !warning && earliest <= 0
+  const essay = s.phase === 'essay'
+  const strictEssay = essay && data.simulation!.mode === 'strict'
+  const ready =
+    !busy &&
+    !warning &&
+    earliest <= 0 &&
+    !strictEssay &&
+    (!essay || card.picks?.length === 1)
   useConfirmShortcut(ready && !confirm, () => setConfirm(true))
   const missing = blanks(card)
   const flagged = card.flags.flatMap((v, i) => (v ? [i + 1] : []))
@@ -145,7 +182,12 @@ function ActiveCard({
   const item = s.items![card.cursor - 1]
   async function hand() {
     const next = await send({
-      action: s.phase === 'knowledge' ? 'handKnowledge' : 'handCases',
+      action:
+        s.phase === 'knowledge'
+          ? 'handKnowledge'
+          : essay
+            ? 'handEssay'
+            : 'handCases',
       attempt: s.id,
       confirmed: true,
       card,
@@ -162,11 +204,24 @@ function ActiveCard({
           format={data.simulation!.rules.format}
         />
       )}
-      <MockQuestion card={card} edit={edit} item={item} />
+      {essay ? (
+        <MockEssay
+          card={card}
+          items={s.items!}
+          rules={data.simulation!.rules}
+          edit={edit}
+        />
+      ) : (
+        <MockQuestion card={card} edit={edit} item={item} />
+      )}
       <NavigationCard card={card} edit={edit} />
       <p>
-        {missing.length ? '未答 ' + missing.length + ' 项' : '已选题均已作答'} ·{' '}
-        {flagged.length} 题标记回看
+        {essay && !card.picks?.length
+          ? '尚未确认交卷稿'
+          : missing.length
+            ? '未答 ' + missing.length + ' 项'
+            : '已选题均已作答'}{' '}
+        · {flagged.length} 题标记回看
       </p>
       <div className="p-study__actions">
         <span role="status">{status}</span>
@@ -181,8 +236,12 @@ function ActiveCard({
           交{names[s.phase]}
         </Button>
       </div>
-      {earliest > 0 && (
-        <small>还需 {Math.ceil(earliest / 60)} 分钟可交卷</small>
+      {strictEssay ? (
+        <small>严格模式到时自动收卷，只收已选题的最后同步稿。</small>
+      ) : (
+        earliest > 0 && (
+          <small>还需 {Math.ceil(earliest / 60)} 分钟可交卷</small>
+        )
       )}
       {confirm && (
         <ConfirmDialog

@@ -151,7 +151,7 @@ func expireTimedWork(p *model.StudyPlan, now time.Time) bool {
 		return true
 	}
 	if s := p.Data.ActiveMock(); s != nil {
-		return expireSitting(s, now)
+		return expireSitting(p, s, now)
 	}
 	return expireWritings(p, now)
 }
