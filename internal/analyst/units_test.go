@@ -74,6 +74,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k15-1", 1, 1, "缺少作者", "缺署名"},
 		{"k15-1", 2, 2, "未列出处", "缺出处"},
 		{"k15-1", 4, 3, "改写记录", "均已满足"},
+		{"k16-1", 1, 3, "0 万元", "第 3 年末"},
+		{"k16-1", 2, 4, "0 万元", "第 4 年末"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
