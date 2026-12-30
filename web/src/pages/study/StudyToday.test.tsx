@@ -1,5 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { StudyTimerLink } from '../../components/study/StudyTimerLink'
+import { MemoryRouter, Routes, Route, Link } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { ToastProvider } from '../../components/ui/Toast'
 import { DashboardPage } from '../dashboard/DashboardPage'
@@ -77,5 +78,37 @@ it('课程不可用时旧待办和打卡仍然可用，单独重试课程', asyn
   expect(await screen.findByRole('link', { name: '去复测' })).toHaveAttribute(
     'href',
     '/tasks/t/study?review=flow',
+  )
+})
+
+it('其他页面交卷后离开看板，空计时列表清除已结束的计时入口', async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        code: 0,
+        data: [
+          { deadline: 120000, serverNow: 60000, taskId: 't', writing: '' },
+        ],
+      }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ code: 0, data: [] }),
+    })
+  vi.stubGlobal('fetch', request)
+  render(
+    <MemoryRouter>
+      <StudyTimerLink />
+      <Link to="/tasks">返回任务</Link>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('link', { name: /三科模拟卷/ })).toBeVisible()
+  fireEvent.click(screen.getByText('返回任务'))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('link', { name: /三科模拟卷/ }),
+    ).not.toBeInTheDocument(),
   )
 })

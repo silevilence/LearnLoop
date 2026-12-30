@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Countdown } from './Countdown'
 import { SourcePanel, WritingTools } from './WritingTools'
+import { useStudyDraft } from '../../hooks/useStudyDraft'
 import { useTimedSave } from '../../hooks/useTimedSave'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Writing, Mark, RubricPoint } from '../../types/study'
@@ -113,32 +114,33 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
 
 type Props = StudyActions & { w: Writing }
 function WritingEditor({ w, busy, send, data }: Props) {
-  const key = 'writing-' + w.id + '-'
-  const [texts, setTexts] = useState(() =>
-    w.items.map((item, i) => sessionStorage.getItem(key + i) ?? item.text),
+  const {
+    value: texts,
+    setValue: setTexts,
+    dirty,
+    raw,
+    clear,
+  } = useStudyDraft(
+    w.id,
+    w.items.map((item) => item.text),
   )
   const [confirm, setConfirm] = useState(false)
   useConfirmShortcut(!busy && !confirm && texts.every((v) => v.trim()), () =>
     setConfirm(true),
   )
-  const dirty = texts.some((v, i) => w.items[i].text !== v)
-  const sync = useTimedSave(
-    Boolean(w.deadline) && dirty,
-    busy,
-    JSON.stringify(texts),
-    () => send({ action: 'saveWriting', attempt: w.id, texts }),
+  const sync = useTimedSave(Boolean(w.deadline) && dirty, busy, raw, () =>
+    send({ action: 'saveWriting', attempt: w.id, texts }),
   )
   function change(i: number, value: string) {
     const v = value.slice(0, 16000)
     setTexts(texts.map((t, k) => (i === k ? v : t)))
-    sessionStorage.setItem(key + i, v)
   }
   async function save(handIn: boolean) {
     const result = await send(
       { action: handIn ? 'handIn' : 'saveWriting', attempt: w.id, texts },
       handIn ? '已提交，可以逐项核对' : '草稿已保存',
     )
-    if (result) texts.forEach((_, i) => sessionStorage.removeItem(key + i))
+    if (result && handIn) clear()
     if (handIn) setConfirm(false)
   }
   return (

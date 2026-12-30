@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Countdown } from './Countdown'
 import { Diagram } from './Experiment'
 import type { StudyActions } from './useStudy'
+import { useStudyDraft } from '../../hooks/useStudyDraft'
 import { useTimedSave } from '../../hooks/useTimedSave'
 
 export function ExamPage(actions: StudyActions) {
@@ -90,13 +91,18 @@ function ExamForm({ exam, ...actions }: StudyActions & { exam: Exam }) {
     caseTexts: exam.case.items.map((i) => i.text),
     essay: exam.essay.items[0].text,
   }
-  const [paper, setPaper] = useState(saved)
+  const {
+    value: paper,
+    setValue: setPaper,
+    dirty,
+    raw,
+    clear,
+  } = useStudyDraft(exam.id, saved)
   const [part, setPart] = useState(0)
   const [confirm, setConfirm] = useState(false)
   useConfirmShortcut(!busy && !confirm, () => setConfirm(true))
   const [finishing, setFinishing] = useState(false)
-  const raw = JSON.stringify(paper)
-  const sync = useTimedSave(raw !== JSON.stringify(saved), busy, raw, () =>
+  const sync = useTimedSave(dirty, busy, raw, () =>
     send({ action: 'saveExam', attempt: exam.id, paper }),
   )
   const done = [
@@ -111,7 +117,10 @@ function ExamForm({ exam, ...actions }: StudyActions & { exam: Exam }) {
     const result = await send({ action: 'finishExam', attempt: exam.id, paper })
     setFinishing(false)
     setConfirm(false)
-    if (result) setParams({ exam: exam.id })
+    if (result) {
+      clear()
+      setParams({ exam: exam.id })
+    }
   }
   const writing = part === 1 ? exam.case : exam.essay
   return (

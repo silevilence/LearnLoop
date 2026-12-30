@@ -13,10 +13,10 @@ export function StudyTimerLink() {
     studyApi
       .timers()
       .then((items) => {
-        if (!active || !items?.length) return
+        if (!active) return
         const params = new URLSearchParams(search)
         setTimer(
-          items.find(
+          items?.find(
             (item) =>
               pathname !== '/tasks/' + item.taskId + '/study' ||
               (item.writing

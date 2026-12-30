@@ -69,3 +69,33 @@ it('切换科目保留选择，整卷确认才提交', async () => {
     paper: { choices: [1], caseTexts: ['方案'], essay: '项目' },
   })
 })
+
+it('整卷未及时同步也能在同一标签恢复，服务器已有新版时沿用新版', () => {
+  const show = (value: Exam) =>
+    render(
+      <MemoryRouter>
+        <ExamPage
+          data={sampleStudy({ exam: value, serverNow: 100 })}
+          send={vi.fn()}
+          busy={false}
+        />
+      </MemoryRouter>,
+    )
+  const original = { ...exam, id: 'reload' }
+  const view = show(original)
+  fireEvent.click(screen.getByLabelText('乙'))
+  fireEvent.click(screen.getByText('下一科'))
+  fireEvent.change(screen.getByLabelText('案例问题'), {
+    target: { value: '刚输入的文本' },
+  })
+  view.unmount()
+  const restored = show(original)
+  expect(screen.getByLabelText('乙')).toBeChecked()
+  fireEvent.click(screen.getByText('下一科'))
+  expect(screen.getByLabelText('案例问题')).toHaveValue('刚输入的文本')
+  restored.unmount()
+  show({ ...original, choices: [0] })
+  expect(screen.getByLabelText('甲')).toBeChecked()
+  fireEvent.click(screen.getByText('下一科'))
+  expect(screen.getByLabelText('案例问题')).toHaveValue('')
+})

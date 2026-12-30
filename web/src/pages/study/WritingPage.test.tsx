@@ -112,3 +112,32 @@ it('可以对照两稿文字和自评', () => {
   expect(screen.getByText('验证 · 遗漏')).toBeVisible()
   expect(screen.getByText('验证 · 已满足')).toBeVisible()
 })
+
+it('论文未保存的输入可在原标签页恢复，不能自动顶替别处保存的新内容', () => {
+  function show(text: string) {
+    const w: Writing = {
+      ...draft,
+      id: 'restore',
+      kind: 'essay',
+      items: [{ prompt: '正文', text }],
+    }
+    return render(
+      <MemoryRouter>
+        <WritingPage
+          data={sampleStudy({ writings: [w] })}
+          busy={false}
+          send={vi.fn()}
+          id={w.id}
+        />
+      </MemoryRouter>,
+    )
+  }
+  const a = show('初稿')
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '修改中' } })
+  a.unmount()
+  const restored = show('初稿')
+  expect(screen.getByRole('textbox')).toHaveValue('修改中')
+  restored.unmount()
+  show('已在另一设备修改')
+  expect(screen.getByRole('textbox')).toHaveValue('已在另一设备修改')
+})

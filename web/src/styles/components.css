@@ -530,6 +530,10 @@ body:has(.c-modal) .c-toast--success {
     top: var(--space-3);
     bottom: auto;
   }
+  body:has(.c-timer-link) .c-toast-viewport {
+    top: auto;
+    bottom: var(--space-3);
+  }
   .c-frequency-picker__choices,
   .c-cron-builder__fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
