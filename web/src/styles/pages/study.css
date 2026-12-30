@@ -306,3 +306,14 @@
   font-weight: 400;
   width: 100%;
 }
+
+.p-study pre {
+  white-space: pre-wrap;
+  max-width: 100%;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+.p-study [role='alert'] {
+  font-weight: 600;
+  color: var(--color-danger);
+}

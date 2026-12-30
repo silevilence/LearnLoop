@@ -13,6 +13,7 @@ import { WritingPage, WritingList } from './WritingPage'
 import { EssayList } from './EssayList'
 import { GoalPanel } from './GoalPanel'
 import { AuthorPage } from './AuthorPage'
+import { ImportPage } from './ImportPage'
 import { LessonImage } from './LessonImage'
 import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
@@ -66,6 +67,8 @@ function Workspace({ taskId }: { taskId: string }) {
             自建课程
           </Link>
         </section>
+      ) : params.has('bank') ? (
+        <ImportPage {...actions} />
       ) : params.has('writing') ? (
         <WritingPage
           {...actions}
@@ -104,6 +107,9 @@ function CourseList({ data, busy, send }: StudyActions) {
           / {data.lessons.length} 节
         </small>
         <h1>学习路线</h1>
+        <Link className="c-button" to="?bank=1">
+          导入题库
+        </Link>
         <Link className="c-button" to="?create=1">
           自建课程
         </Link>

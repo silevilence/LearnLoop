@@ -24,6 +24,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Bank     []BankInput   `json:"bank"`
 	Draft    *course.Draft `json:"draft"`
 	Goal     *model.Goal   `json:"goal"`
 	Minutes  int           `json:"minutes"`
@@ -42,6 +43,7 @@ type StudyCommand struct {
 	Params   []int         `json:"params"`
 }
 type StudyView struct {
+	Preview   []BankRow                       `json:"preview,omitempty"`
 	Goal      *model.Goal                     `json:"goal,omitempty"`
 	Agenda    *Agenda                         `json:"agenda,omitempty"`
 	ServerNow int64                           `json:"serverNow"`
@@ -113,6 +115,11 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if plan.Revision != c.Revision {
 		return StudyView{}, repository.ErrStudyConflict
 	}
+	if c.Action == "previewBank" {
+		v := studyView(task, plan, now)
+		v.Preview, err = previewBank(&plan.Data, c.Bank)
+		return v, err
+	}
 	if err := s.apply(&plan, c, now); err != nil {
 		return StudyView{}, fmt.Errorf("study action: %w", err)
 	}
@@ -146,6 +153,8 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "importBank":
+		return importBank(d, c.Bank)
 	case "publish":
 		if c.Draft == nil {
 			return ErrInvalidInput

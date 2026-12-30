@@ -79,6 +79,7 @@ export interface Step {
   attempt?: string
 }
 export interface Study {
+  preview?: BankRow[]
   goal?: Goal
   agenda?: {
     rest: boolean
@@ -133,7 +134,13 @@ export interface Draft {
   link: string
   questions: DraftQuestion[]
 }
+export interface BankRow extends DraftQuestion {
+  lesson: string
+  title: string
+  problem?: string
+}
 export type Command =
+  | { action: 'previewBank' | 'importBank'; bank: unknown[] }
   | { action: 'publish'; draft: Draft }
   | { action: 'setGoal'; goal: Goal | null }
   | { action: 'diagnose' | 'skip'; lesson: string }

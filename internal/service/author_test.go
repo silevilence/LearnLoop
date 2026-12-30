@@ -60,3 +60,49 @@ func TestStudyValidateCustom(t *testing.T) {
 		tr.reject(StudyCommand{Action: "publish", Draft: d})
 	}
 }
+
+func TestStudyBankPreviewAndApply(t *testing.T) {
+	tr := newTrial(t)
+	draft := authorSample()
+	item := draft.Questions[1]
+	item.Source = "作者第一次校对"
+	draft.Questions = draft.Questions[:1]
+	view := tr.do(StudyCommand{Action: "publish", Draft: draft})
+	lesson := view.Current
+	tr.do(StudyCommand{Action: "open", Lesson: lesson})
+	a := tr.submit(1)
+	if !tr.state.Reviews[lesson].NeedsVariant {
+		t.Fatal("single question group not blocked")
+	}
+	tr.advance(1)
+	invalid := item
+	invalid.Answer = nil
+	missing := item
+	missing.Location = "image"
+	missing.Prompt = "无插图"
+	batch := []BankInput{
+		{Lesson: lesson, DraftQuestion: invalid},
+		{Lesson: lesson, DraftQuestion: item},
+		{Lesson: lesson, DraftQuestion: item},
+		{Lesson: "unknown", DraftQuestion: item},
+		{Lesson: "flow", DraftQuestion: missing},
+	}
+	version := tr.state.Revision
+	preview := tr.do(StudyCommand{Action: "previewBank", Bank: batch}).Preview
+	if len(preview) != 5 || preview[0].Problem == "" || preview[1].Problem != "" || preview[2].Problem == "" || preview[3].Problem == "" || preview[4].Problem == "" {
+		t.Fatalf("bad preview %+v", preview)
+	}
+	if v := tr.do(StudyCommand{}); v.Revision != version || !v.Reviews[lesson].NeedsVariant {
+		t.Fatal("preview modified state")
+	}
+	v := tr.do(StudyCommand{Action: "importBank", Bank: batch})
+	if v.Reviews[lesson].NeedsVariant || v.History[0].Version != 1 || v.History[0].ID != a.ID {
+		t.Fatal("bad migration")
+	}
+	tr.reject(StudyCommand{Action: "importBank", Bank: batch})
+	tr.do(StudyCommand{Action: "review", Lesson: lesson})
+	b := tr.submit(1)
+	if b.Question.Prompt != item.Prompt || !b.Correct || b.Version != 2 {
+		t.Fatal("imported question not available")
+	}
+}
