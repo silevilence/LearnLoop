@@ -75,6 +75,7 @@ func makePlan(code, name, targets string, cases, essays []string) model.PaperSet
 		sheet.Essays = append(sheet.Essays, it)
 	}
 	loadChoices(&sheet)
+	loadCasePapers(&sheet)
 	return sheet
 }
 
