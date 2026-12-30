@@ -258,3 +258,57 @@ it('提交失败仍保留已选答案，可以再次确认', async () => {
   fireEvent.click(await screen.findByText('确认提交'))
   expect(await screen.findByText('答对了')).toBeVisible()
 })
+
+it('优先展示下节实验，支持在路线内按需查看关联教材及笔记', async () => {
+  const data = {
+    taskId: 't',
+    title: '准备考试',
+    course: 'analyst',
+    current: '',
+    revision: 1,
+    lessons: [
+      {
+        id: 'flow',
+        title: '最大流',
+        kind: 'flow',
+        body: '原文',
+        goal: '找瓶颈',
+        warmup: { id: '1', params: [5, 3, 2, 4, 8], options: ['4', '5'] },
+      },
+    ],
+    history: [],
+    progress: {},
+    nextLesson: 'flow',
+  }
+  const request = vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () => ({
+      code: 0,
+      data: url.endsWith('/materials')
+        ? [{ id: 'book', title: '讲义' }]
+        : url.endsWith('/notes')
+          ? [{ id: 'n', title: '容量', content: '单条通道取最小值' }]
+          : data,
+    }),
+  }))
+  vi.stubGlobal('fetch', request)
+  show()
+  const next = await screen.findByRole('button', { name: '开始学习 · 最大流' })
+  expect(screen.getByRole('progressbar', { name: '已学小节' })).toHaveAttribute(
+    'max',
+    '1',
+  )
+  expect(screen.getByRole('img', { name: /共用出口/ })).toBeInTheDocument()
+  expect(request).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('教材与笔记'))
+  fireEvent.change(await screen.findByLabelText('选择教材'), {
+    target: { value: 'book' },
+  })
+  fireEvent.click(await screen.findByText('容量'))
+  expect(screen.getByText('单条通道取最小值')).toBeVisible()
+  expect(screen.queryByText('引用这条笔记')).not.toBeInTheDocument()
+  document.documentElement.scrollTop = 500
+  fireEvent.click(next)
+  expect(await screen.findByText('原文')).toBeVisible()
+  expect(document.documentElement.scrollTop).toBe(0)
+})

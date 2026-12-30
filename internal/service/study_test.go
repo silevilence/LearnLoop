@@ -278,3 +278,28 @@ func TestStudyDataFlow(t *testing.T) {
 		t.Fatal("missing alternate diagram")
 	}
 }
+
+func TestStudyRouteNextLesson(t *testing.T) {
+	tr := newTrial(t)
+	assertNext := func(want string) {
+		t.Helper()
+		if tr.state.NextLesson != want {
+			t.Fatalf("route should offer %q, got %q", want, tr.state.NextLesson)
+		}
+	}
+	assertNext("flow")
+	tr.do(StudyCommand{Action: "position", Lesson: "route", Step: "intro"})
+	assertNext("route")
+	tr.do(StudyCommand{Action: "read", Lesson: "route"})
+	assertNext("flow")
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	assertNext("")
+	tr.submit(3)
+	tr.advance(1)
+	assertNext("")
+	tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+	tr.submit(2)
+	assertNext("flow")
+	tr.do(StudyCommand{Action: "setGoal", Goal: &model.Goal{Weekdays: []int{1}, Minutes: 20}})
+	assertNext("")
+}

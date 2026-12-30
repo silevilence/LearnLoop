@@ -9,7 +9,7 @@ export function NotePicker({
   label = '引用这条笔记',
 }: {
   taskId: string
-  onSelect: (note: StudyNote) => void
+  onSelect?: (note: StudyNote) => void
   label?: string
 }) {
   const [materials, setMaterials] = useState<Material[]>()
@@ -55,7 +55,9 @@ export function NotePicker({
           ))}
         </select>
       ) : (
-        materials && <p>这个任务还没有教材，可以直接手写。</p>
+        materials && (
+          <p>这个任务还没有教材{onSelect ? '，可以直接手写。' : '。'}</p>
+        )
       )}
       {error ? (
         <ErrorBanner message={error} onRetry={() => setRetry((n) => n + 1)} />
@@ -67,7 +69,7 @@ export function NotePicker({
         <details key={n.id}>
           <summary>{n.title}</summary>
           <p>{n.content}</p>
-          <Button onClick={() => onSelect(n)}>{label}</Button>
+          {onSelect && <Button onClick={() => onSelect(n)}>{label}</Button>}
         </details>
       ))}
     </div>

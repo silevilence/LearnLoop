@@ -49,27 +49,28 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
-	AI        *Provider                       `json:"ai,omitempty"`
-	Exam      *ExamView                       `json:"exam,omitempty"`
-	Exams     []model.ExamResult              `json:"exams,omitempty"`
-	Preview   []BankRow                       `json:"preview,omitempty"`
-	Goal      *model.Goal                     `json:"goal,omitempty"`
-	Agenda    *Agenda                         `json:"agenda,omitempty"`
-	ServerNow int64                           `json:"serverNow"`
-	Writings  []model.Writing                 `json:"writings,omitempty"`
-	Available []string                        `json:"available,omitempty"`
-	Reviews   map[string]model.Review         `json:"reviews"`
-	Notes     map[string]string               `json:"notes"`
-	History   []model.StudyAnswer             `json:"history"`
-	Open      *OpenQuestion                   `json:"open,omitempty"`
-	TaskID    string                          `json:"taskId"`
-	Title     string                          `json:"title"`
-	Revision  int                             `json:"revision"`
-	Course    string                          `json:"course"`
-	Lessons   []course.Lesson                 `json:"lessons"`
-	Progress  map[string]model.LessonProgress `json:"progress"`
-	Current   string                          `json:"current"`
-	Today     string                          `json:"today"`
+	NextLesson string                          `json:"nextLesson,omitempty"`
+	AI         *Provider                       `json:"ai,omitempty"`
+	Exam       *ExamView                       `json:"exam,omitempty"`
+	Exams      []model.ExamResult              `json:"exams,omitempty"`
+	Preview    []BankRow                       `json:"preview,omitempty"`
+	Goal       *model.Goal                     `json:"goal,omitempty"`
+	Agenda     *Agenda                         `json:"agenda,omitempty"`
+	ServerNow  int64                           `json:"serverNow"`
+	Writings   []model.Writing                 `json:"writings,omitempty"`
+	Available  []string                        `json:"available,omitempty"`
+	Reviews    map[string]model.Review         `json:"reviews"`
+	Notes      map[string]string               `json:"notes"`
+	History    []model.StudyAnswer             `json:"history"`
+	Open       *OpenQuestion                   `json:"open,omitempty"`
+	TaskID     string                          `json:"taskId"`
+	Title      string                          `json:"title"`
+	Revision   int                             `json:"revision"`
+	Course     string                          `json:"course"`
+	Lessons    []course.Lesson                 `json:"lessons"`
+	Progress   map[string]model.LessonProgress `json:"progress"`
+	Current    string                          `json:"current"`
+	Today      string                          `json:"today"`
 }
 
 func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView {
@@ -100,6 +101,11 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	}
 	v.Goal = d.Goal
 	v.Agenda = agenda(&d, now)
+	if v.Agenda == nil {
+		if item := recommend(p, task.Title, v.Today); item.Mode == "learn" {
+			v.NextLesson = item.Lesson
+		}
+	}
 	v.Writings = publicWritings(d.Writings)
 	v.Reviews = d.Reviews
 	v.History = append(p.NewAnswers, p.History...)

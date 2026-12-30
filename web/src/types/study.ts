@@ -101,6 +101,7 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  nextLesson?: string
   ai?: { host: string; model: string }
   exam?: Exam
   exams?: ExamResult[]

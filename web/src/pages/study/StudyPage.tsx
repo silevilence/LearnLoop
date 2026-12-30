@@ -1,3 +1,5 @@
+import { useLayoutEffect } from 'react'
+import { CourseHeader, CourseResources } from './CourseHeader'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
@@ -16,7 +18,7 @@ import { AuthorPage } from './AuthorPage'
 import { ImportPage } from './ImportPage'
 import { ExamPage } from './ExamPage'
 import { LessonImage } from './LessonImage'
-import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
+import { AnswerPage, PracticeButton } from './AnswerPage'
 
 export function StudyPage() {
   const { taskId = '' } = useParams()
@@ -26,6 +28,9 @@ export function StudyPage() {
 function Workspace({ taskId }: { taskId: string }) {
   const { data, error, busy, send, retry } = useStudy(taskId)
   const [params] = useSearchParams()
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [params])
   const lesson = data?.lessons.find((l) => l.id === params.get('lesson'))
   const actions = data && { data, busy, send }
   return (
@@ -104,70 +109,17 @@ function Workspace({ taskId }: { taskId: string }) {
 
 function CourseList({ data, busy, send }: StudyActions) {
   const [, setParams] = useSearchParams()
-  const read = data.lessons.filter((l) => data.progress[l.id]?.read).length
   return (
     <>
-      <section className="c-panel p-study__intro">
-        <small>
-          {data.course === 'analyst' ? '系统分析师' : data.title} · 已学 {read}{' '}
-          / {data.lessons.length} 节
-        </small>
-        <h1>学习路线</h1>
-        {data.course === 'analyst' && (
-          <Link className="c-button" to="?exam=home">
-            三科模拟卷
-          </Link>
-        )}
-        <Link className="c-button" to="?bank=1">
-          导入题库
-        </Link>
-        <Link className="c-button" to="?create=1">
-          自建课程
-        </Link>
-        {data.course === 'analyst' && (
-          <Link className="c-button" to="?train=essay">
-            论文训练
-          </Link>
-        )}
-        {data.course === 'analyst' && (
-          <Link className="c-button" to="?train=case">
-            案例分析
-          </Link>
-        )}
-        <Link className="c-button" to="?mistakes=all">
-          错题本
-        </Link>
-        {data.course === 'analyst' &&
-          data.lessons.some((l) => l.id === 'tree') &&
-          !data.open && <MixedButton data={data} busy={busy} send={send} />}
-        <p>按已收录的小节统计，学完后可以继续做题。</p>
-        {data.available?.length && (
-          <Button
-            loading={busy}
-            onClick={() =>
-              void send({ action: 'upgrade' }, '新课程已加入，原有记录已保留')
-            }
-          >
-            添加新课 · {data.available.join('、')}
-          </Button>
-        )}
-        {data.open && (
-          <Button
-            variant="primary"
-            onClick={() => setParams({ answer: data.open!.id })}
-          >
-            继续答题
-          </Button>
-        )}
-      </section>
+      <CourseHeader data={data} busy={busy} send={send} enter={enter} />
       {!!data.lessons.length && (
-        <GoalPanel data={data} busy={busy} send={send} />
-      )}
-      {!!data.lessons.length && (
-        <ReviewPanel data={data} busy={busy} send={send} />
+        <div className="p-study__plan">
+          <ReviewPanel data={data} busy={busy} send={send} />
+          <GoalPanel data={data} busy={busy} send={send} />
+        </div>
       )}
       <RetentionReport data={data} />
-      {data.course === 'analyst' && <Coverage data={data} />}
+      <CourseResources taskId={data.taskId} />
       {!data.lessons.length && (
         <EmptyState title="还没有课程" message="添加第一课后就可以开始学习。" />
       )}
@@ -219,9 +171,7 @@ function CourseList({ data, busy, send }: StudyActions) {
           ))}
         </details>
       )}
-      <Link className="p-study__link" to={'/tasks/' + data.taskId}>
-        查看任务的教材与笔记 →
-      </Link>
+      {data.course === 'analyst' && <Coverage data={data} />}
     </>
   )
   async function enter(l: Lesson) {
@@ -276,7 +226,10 @@ function LessonView({
           <Button onClick={() => setParams({})}>回到目录</Button>
           {p?.read ? (
             <span className="c-tag">
-              {data.history?.some((a) => a.lesson === lesson.id && !a.hinted)
+              {data.history?.some(
+                (a) =>
+                  a.lesson === lesson.id && !a.hinted && a.mode === 'first',
+              )
                 ? '已学 · 已练'
                 : '已学 · 待练'}
             </span>
