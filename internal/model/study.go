@@ -15,6 +15,7 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Program  *Program
 	Library  []LibraryItem
 	Exam     *MockPaper
 	Exams    []ExamResult
@@ -28,6 +29,12 @@ type StudyData struct {
 	Lessons  []course.Lesson
 	Progress map[string]LessonProgress
 	Current  string
+}
+
+type Program struct {
+	Edition  string
+	Active   bool
+	Unmapped []string
 }
 
 // LibraryItem lives in one task. The answer and rubric never appear in its index.

@@ -1,0 +1,48 @@
+package service
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"learnloop/internal/analyst"
+	"learnloop/internal/model"
+)
+
+func TestProgramUpgradeAndResume(t *testing.T) {
+	tr := newTrial(t)
+	tr.do(StudyCommand{Action: "position", Lesson: "flow", Step: "lab"})
+	tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+	a := tr.submit(3)
+	v := tr.do(StudyCommand{Action: "note", Attempt: a.ID, Note: "检查两侧"})
+	want := v.Reviews["flow"].Due
+	g := &model.Goal{Minutes: 35, Weekdays: []int{1, 3}, ExamDate: "2027-05-01"}
+	tr.do(StudyCommand{Action: "setGoal", Goal: g})
+	tr.do(StudyCommand{Action: "startExam", Minutes: 5})
+	tr.day = tr.day.AddDate(0, 0, 1)
+	tr.do(StudyCommand{Action: "collect"})
+	v = tr.do(StudyCommand{Action: "prepare"})
+	require.NotNil(t, v.Scope)
+	require.Equal(t, analyst.Edition, v.Scope.Version)
+	require.Len(t, v.Scope.Areas, 33)
+	require.Len(t, v.Exams, 1)
+	require.Equal(t, want, v.Reviews["flow"].Due)
+	require.Equal(t, g, v.Goal)
+	require.Equal(t, "检查两侧", v.Notes[a.ID])
+	require.Equal(t, "lab", v.Progress["flow"].Step)
+	again := tr.do(StudyCommand{Action: "prepare"})
+	require.Equal(t, v.Revision, again.Revision)
+	require.Equal(t, len(v.Lessons), len(again.Lessons))
+	v = tr.do(StudyCommand{Action: "leaveProgram"})
+	require.Nil(t, v.Scope)
+	require.Len(t, v.Exams, 1)
+	require.Equal(t, "检查两侧", v.Notes[a.ID])
+	require.NotNil(t, tr.do(StudyCommand{Action: "prepare"}).Scope)
+	tr.createTask("another")
+	other, err := tr.s.Workspace(context.Background(), "another", StudyCommand{Action: "prepare"})
+	require.NoError(t, err)
+	require.Equal(t, analyst.Edition, other.Scope.Version)
+	require.Empty(t, other.History)
+	require.Empty(t, other.Notes)
+	require.Empty(t, other.Goal)
+}

@@ -1,3 +1,5 @@
+import type { Scope } from './analyst'
+
 export interface FlowContext {
   from: string
   process: string
@@ -107,6 +109,8 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  scope?: Scope
+  unmapped?: string[]
   library?: LibraryEntry[]
   nextLesson?: string
   ai?: { host: string; model: string }
@@ -191,6 +195,7 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | { action: 'prepare' | 'leaveProgram' }
   | { action: 'withdrawBank'; attempt: string; note: string }
   | { action: 'startPrivate'; attempt: string }
   | { action: 'startExam'; minutes: number }

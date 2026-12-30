@@ -71,6 +71,16 @@ export function CourseHeader({
       </div>
       {analyst && (
         <div className="p-study__actions p-study__training">
+          {!data.scope && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void send({ action: 'prepare' }, '已加入三科备考，旧记录已保留')
+              }
+            >
+              升级到三科备考
+            </Button>
+          )}
           {data.lessons.some((l) => l.id === 'tree') && !data.open && (
             <MixedButton data={data} busy={busy} send={send} />
           )}
@@ -85,6 +95,50 @@ export function CourseHeader({
             三科模拟卷
           </Link>
         </div>
+      )}
+      {data.scope && (
+        <details>
+          <summary>公开考纲 · {data.scope.version} · 三科目录与版本</summary>
+          <div className="p-study__stack">
+            <p>依据公开资料整理。正式版细目页码待核对，课程与试卷为训练用。</p>
+            {(['knowledge', 'case', 'essay'] as const).map((key, i) => (
+              <p key={key}>
+                <strong>{['综合知识', '案例分析', '论文'][i]}</strong> ·{' '}
+                {data.scope?.areas
+                  .filter((a) => a.subject === key)
+                  .map((a) => a.name)
+                  .join('、')}
+              </p>
+            ))}
+            {!!data.unmapped?.length && (
+              <p>
+                尚待核对的旧记录 · {data.unmapped.join('、')}。不计为已掌握。
+              </p>
+            )}
+            {Object.entries(data.scope.sources).map(([name, url]) => (
+              <a
+                className="p-study__link"
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {name}
+              </a>
+            ))}
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void send(
+                  { action: 'leaveProgram' },
+                  '已切回基础路线，进度与答卷保留',
+                )
+              }
+            >
+              切回基础路线并保留记录
+            </Button>
+          </div>
+        </details>
       )}
       {!!data.available?.length && (
         <Button

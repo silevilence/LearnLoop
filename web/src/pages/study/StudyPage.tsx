@@ -59,13 +59,23 @@ function Workspace({ taskId }: { taskId: string }) {
       ) : !actions.data.course ? (
         <section className="c-panel p-study__intro">
           <small>互动学习 · 系统分析师</small>
-          <h1>从一张图，学会找瓶颈</h1>
+          <h1>选择学习路线</h1>
+          <p>
+            系统分析师三科备考使用公开考纲目录，保留学习记录和答卷，可随时切换回基础路线。
+          </p>
+          <Button
+            loading={busy}
+            variant="primary"
+            onClick={() => void send({ action: 'prepare' }, '已加入三科备考')}
+          >
+            开始系统分析师三科备考
+          </Button>
           <p>
             动手改变条件，看看结果为什么会变。做错的题可以回到原图，隔天再换题练习。
           </p>
           <Button
             loading={busy}
-            variant="primary"
+            variant="secondary"
             onClick={() =>
               void send(
                 { action: 'enroll', course: 'analyst' },

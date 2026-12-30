@@ -163,11 +163,23 @@ func TestLearningServicePropagatesMissingResources(t *testing.T) {
 }
 
 type memoryLearningRepository struct {
+	plans     map[string]model.StudyPlan
 	tasks     map[string]model.StudyTask
 	materials map[string]model.Material
 	links     map[string][]model.MaterialLink
 	notes     map[string]model.StudyNote
 	checkIns  map[string]model.CheckIn
+}
+
+func (r *memoryLearningRepository) CreateTaskWithPlan(ctx context.Context, t model.StudyTask, p model.StudyPlan) error {
+	if err := r.CreateTask(ctx, t); err != nil {
+		return err
+	}
+	if r.plans == nil {
+		r.plans = map[string]model.StudyPlan{}
+	}
+	r.plans[t.ID] = p
+	return nil
 }
 
 func newMemoryLearningRepository() *memoryLearningRepository {

@@ -1,0 +1,42 @@
+package service
+
+import (
+	"fmt"
+	"slices"
+
+	"learnloop/internal/analyst"
+	"learnloop/internal/course"
+	"learnloop/internal/model"
+)
+
+func inProgram(d *model.StudyData) bool {
+	return d.Program != nil && d.Program.Active && d.Program.Edition == analyst.Edition
+}
+
+// Enrollment is additive. IDs, task-local imports, due dates and historical
+// snapshots belong to the learner, even after returning to the basic route.
+func prepareProgram(p *model.StudyPlan) error {
+	d := &p.Data
+	if d.Course != "" && d.Course != "analyst" {
+		return ErrInvalidInput
+	}
+	d.Course = "analyst"
+	if d.Progress == nil {
+		d.Progress = map[string]model.LessonProgress{}
+	}
+	for _, l := range additions(d) {
+		if err := course.Validate(l); err != nil {
+			return fmt.Errorf("validate course %s: %w", l.ID, err)
+		}
+		d.Lessons = append(d.Lessons, l)
+	}
+	s := analyst.PublicScope()
+	program := &model.Program{Active: true, Edition: s.Version}
+	for _, a := range p.History {
+		if _, ok := s.Lookup(a.Lesson); !ok && !slices.Contains(program.Unmapped, a.Lesson) {
+			program.Unmapped = append(program.Unmapped, a.Lesson)
+		}
+	}
+	d.Program = program
+	return nil
+}

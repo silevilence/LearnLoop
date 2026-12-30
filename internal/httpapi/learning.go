@@ -18,6 +18,13 @@ type learningHandler struct {
 func registerLearningRoutes(api *gin.RouterGroup, learningService *service.LearningService, enabled bool) {
 	handler := &learningHandler{service: learningService, studyEnabled: enabled}
 	api.GET("/tasks", handler.listTasks)
+	api.GET("/task-templates", func(c *gin.Context) {
+		templates := []string{}
+		if enabled {
+			templates = append(templates, "analyst")
+		}
+		success(c, templates)
+	})
 	api.POST("/tasks", handler.createTask)
 	api.PATCH("/tasks/:taskID", handler.updateTask)
 	api.DELETE("/tasks/:taskID", handler.deleteTask)
@@ -33,6 +40,7 @@ func registerLearningRoutes(api *gin.RouterGroup, learningService *service.Learn
 }
 
 type taskRequest struct {
+	Template    string `json:"template"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Status      string `json:"status"`
@@ -87,7 +95,13 @@ func (h *learningHandler) createTask(c *gin.Context) {
 	if !bindLearningJSON(c, &request) {
 		return
 	}
-	task, err := h.service.CreateTask(c.Request.Context(), toTaskInput(request))
+	if request.Template != "" && !h.studyEnabled {
+		writeLearningError(c, service.ErrInvalidInput)
+		return
+	}
+	input := toTaskInput(request)
+	input.Template = request.Template
+	task, err := h.service.CreateTask(c.Request.Context(), input)
 	if err != nil {
 		writeLearningError(c, err)
 		return

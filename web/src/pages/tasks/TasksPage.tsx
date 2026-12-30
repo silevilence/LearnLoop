@@ -28,6 +28,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/useToast'
 import { TaskPractices } from '../../components/practice/TaskPractices'
+import { TaskTemplate } from './TaskTemplate'
 
 const MarkdownEditor = lazy(async () => {
   const module = await import('../../components/MarkdownEditor')
@@ -195,6 +196,11 @@ export function TasksPage() {
         : await learningApi.createTask(taskForm)
       setShowTaskDialog(false)
       setQuery('')
+      if (!editingTaskId && taskForm.template === 'analyst') {
+        navigate('/tasks/' + task.id + '/study')
+        pushToast('已创建系统分析师备考任务', 'success')
+        return
+      }
       await refreshTasks(task.id)
       pushToast(editingTaskId ? '已保存任务更改' : '已创建学习任务', 'success')
     } catch (caught) {
@@ -715,6 +721,7 @@ function TaskDialog({
   return (
     <Modal onClose={onClose} title={editing ? '管理学习任务' : '新建学习任务'}>
       <form onSubmit={onSubmit}>
+        {!editing && <TaskTemplate form={form} onChange={onChange} />}
         <label>
           任务名称
           <input

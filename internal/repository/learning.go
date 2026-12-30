@@ -10,6 +10,7 @@ import (
 )
 
 type LearningRepository interface {
+	CreateTaskWithPlan(context.Context, model.StudyTask, model.StudyPlan) error
 	CreateTask(context.Context, model.StudyTask) error
 	ListTasks(context.Context) ([]model.StudyTask, error)
 	GetTask(context.Context, string) (model.StudyTask, error)
@@ -28,6 +29,22 @@ type LearningRepository interface {
 	DeleteNote(context.Context, string) error
 	CreateCheckInIfAbsent(context.Context, model.CheckIn) (bool, error)
 	ListCheckInsForDate(context.Context, string) ([]model.CheckIn, error)
+}
+
+func (r *GormLearningRepository) CreateTaskWithPlan(ctx context.Context, task model.StudyTask, plan model.StudyPlan) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&task).Error; err != nil {
+			return fmt.Errorf("create task: %w", err)
+		}
+		if err := tx.Create(&plan).Error; err != nil {
+			return fmt.Errorf("enroll task: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("create task and curriculum: %w", err)
+	}
+	return nil
 }
 
 type GormLearningRepository struct{ db *gorm.DB }

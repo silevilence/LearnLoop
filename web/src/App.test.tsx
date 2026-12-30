@@ -113,6 +113,34 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
+  it('选择系统分析师时连同任务一起创建三科路线', async () => {
+    const fetchMock = mockWorkspaceApi({
+      'GET /api/v1/task-templates': ['analyst'],
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<App />)
+    fireEvent.click(screen.getByRole('link', { name: '任务' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: '+ 新建学习任务' }),
+    )
+    fireEvent.change(await screen.findByLabelText('备考模板'), {
+      target: { value: 'analyst' },
+    })
+    expect(screen.getByLabelText('任务名称')).toHaveValue(
+      '软考 · 系统分析师备考',
+    )
+    fireEvent.click(screen.getByRole('button', { name: '创建任务' }))
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/tasks',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('"template":"analyst"'),
+        }),
+      ),
+    )
+  })
+
   it('creates a task from the workspace dialog', async () => {
     const fetchMock = mockApi()
     vi.stubGlobal('fetch', fetchMock)

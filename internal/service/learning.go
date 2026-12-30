@@ -29,6 +29,7 @@ func NewLearningService(repository repository.LearningRepository) *LearningServi
 }
 
 type SaveTaskInput struct {
+	Template    string
 	Title       string
 	Description string
 	Status      string
@@ -60,6 +61,19 @@ func (s *LearningService) CreateTask(ctx context.Context, input SaveTaskInput) (
 		return model.StudyTask{}, err
 	}
 	task := model.StudyTask{ID: uuid.NewString(), Title: strings.TrimSpace(input.Title), Description: strings.TrimSpace(input.Description), Status: input.Status}
+	if input.Template != "" {
+		if input.Template != "analyst" {
+			return model.StudyTask{}, ErrInvalidInput
+		}
+		plan := model.StudyPlan{TaskID: task.ID, Revision: 1}
+		if err := prepareProgram(&plan); err != nil {
+			return model.StudyTask{}, err
+		}
+		if err := s.repository.CreateTaskWithPlan(ctx, task, plan); err != nil {
+			return model.StudyTask{}, fmt.Errorf("create exam preparation: %w", err)
+		}
+		return task, nil
+	}
 	if err := s.repository.CreateTask(ctx, task); err != nil {
 		return model.StudyTask{}, fmt.Errorf("create task: %w", err)
 	}

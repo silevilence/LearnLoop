@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"learnloop/internal/analyst"
 	"learnloop/internal/config"
 	"learnloop/internal/course"
 	"learnloop/internal/model"
@@ -51,6 +52,8 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Scope      *analyst.Scope                  `json:"scope,omitempty"`
+	Unmapped   []string                        `json:"unmapped,omitempty"`
 	Library    []model.LibraryEntry            `json:"library,omitempty"`
 	NextLesson string                          `json:"nextLesson,omitempty"`
 	AI         *Provider                       `json:"ai,omitempty"`
@@ -93,6 +96,11 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		return v
 	}
 	v.Exams = d.Exams
+	if inProgram(&d) {
+		scope := analyst.PublicScope()
+		v.Scope = &scope
+		v.Unmapped = d.Program.Unmapped
+	}
 	for _, item := range d.Library {
 		v.Library = append(v.Library, item.Entry)
 	}
@@ -136,7 +144,7 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 	if c.Action == "collect" {
 		return s.studyView(task, plan, now), nil
 	}
-	if c.Action == "" || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
+	if c.Action == "" || c.Action == "prepare" && inProgram(&plan.Data) || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
 		return s.studyView(task, plan, now), nil
 	}
 	if repeatedSubmission(plan.History, c) {
@@ -197,6 +205,14 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "prepare":
+		return prepareProgram(p)
+	case "leaveProgram":
+		if !inProgram(d) {
+			return ErrInvalidInput
+		}
+		d.Program.Active = false
+		return nil
 	case "startExam":
 		return startExam(p, c.Minutes, now)
 	case "saveExam", "finishExam":

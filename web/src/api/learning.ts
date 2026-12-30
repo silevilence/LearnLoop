@@ -38,6 +38,7 @@ export interface StudyNote {
 }
 
 export interface TaskInput {
+  template?: 'analyst'
   title: string
   description: string
   status: TaskStatus
@@ -55,6 +56,7 @@ export interface NoteInput {
 }
 
 export const learningApi = {
+  templates: () => request<string[]>('/task-templates'),
   listTasks: () => request<StudyTask[]>('/tasks'),
   createTask: (input: TaskInput) =>
     request<StudyTask>('/tasks', {
