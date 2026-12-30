@@ -7,6 +7,7 @@ import (
 )
 
 type Lesson struct {
+	Lab       *Lab       `json:"lab,omitempty"`
 	Image     string     `json:"image,omitempty"`
 	Alt       string     `json:"alt,omitempty"`
 	Link      string     `json:"link,omitempty"`
@@ -43,6 +44,11 @@ func Analyst() []Lesson {
 	return []Lesson{flowLesson(), routeLesson(), treeLesson(), dataFlowLesson(), databaseLesson(), designLesson()}
 }
 func Validate(l Lesson) error {
+	if l.Lab != nil {
+		if err := l.Lab.Check(); err != nil {
+			return err
+		}
+	}
 	if l.ID == "" || l.Title == "" || l.Version < 1 || l.Source == "" || len(l.Questions) == 0 {
 		return fmt.Errorf("课程信息不完整")
 	}

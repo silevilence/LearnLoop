@@ -46,3 +46,26 @@ func TestProgramUpgradeAndResume(t *testing.T) {
 	require.Empty(t, other.Notes)
 	require.Empty(t, other.Goal)
 }
+
+func TestProgramExperimentCanResumeWithoutScoring(t *testing.T) {
+	tr := newTrial(t)
+	v := tr.do(StudyCommand{Action: "prepare"})
+	labs := 0
+	for _, l := range v.Lessons {
+		if l.Lab != nil {
+			labs++
+			require.NoError(t, l.Lab.Check())
+			require.Empty(t, l.Questions)
+		}
+	}
+	require.GreaterOrEqual(t, labs, 2)
+	tr.do(StudyCommand{Action: "position", Lesson: "db", Step: "lab", Params: []int{2}})
+	v = tr.do(StudyCommand{})
+	require.Equal(t, []int{2}, v.Progress["db"].Params)
+	require.Empty(t, v.History)
+	tr.reject(StudyCommand{Action: "position", Lesson: "db", Step: "lab", Params: []int{12}})
+	v = tr.do(StudyCommand{Action: "open", Lesson: "db"})
+	require.NotNil(t, v.Open)
+	require.Empty(t, v.Open.Hint)
+	require.Equal(t, v.Open, tr.do(StudyCommand{}).Open)
+}

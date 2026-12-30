@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Diagram } from './Experiment'
 import { LessonImage } from './LessonImage'
 import { Revisit } from './Mistakes'
+import { ScenarioLab } from './ScenarioLab'
 import type { StudyActions } from './useStudy'
 
 export function MixedButton({ busy, send }: StudyActions) {
@@ -190,6 +191,15 @@ function AnswerResult({
         </p>
       )}
       <Revisit answer={a} {...actions} />
+      {lesson?.lab && (
+        <details className="p-study__stack">
+          <summary>回到实验 · {lesson.title}</summary>
+          <ScenarioLab
+            lab={lesson.lab}
+            saved={[Number(q.focus?.[a.choice]?.split(':')[1]) || 1]}
+          />
+        </details>
+      )}
       {q.source && lesson && (
         <details className="p-study__figure">
           <summary>

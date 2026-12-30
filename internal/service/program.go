@@ -31,6 +31,12 @@ func prepareProgram(p *model.StudyPlan) error {
 		d.Lessons = append(d.Lessons, l)
 	}
 	s := analyst.PublicScope()
+	for i := range d.Lessons {
+		l := &d.Lessons[i]
+		if lab := analyst.IntroLab(l.ID); lab != nil {
+			l.Lab = lab
+		}
+	}
 	program := &model.Program{Active: true, Edition: s.Version}
 	for _, a := range p.History {
 		if _, ok := s.Lookup(a.Lesson); !ok && !slices.Contains(program.Unmapped, a.Lesson) {

@@ -296,7 +296,11 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 			if c.Step != "intro" && c.Step != "lab" {
 				return ErrInvalidInput
 			}
-			if len(c.Params) > 0 {
+			if l.Lab != nil {
+				if !l.Lab.Accepts(c.Params) {
+					return ErrInvalidInput
+				}
+			} else if len(c.Params) > 0 {
 				if len(c.Params) != len(l.Warmup.Params) {
 					return ErrInvalidInput
 				}

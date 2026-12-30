@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import type { Lesson } from '../../types/study'
 import type { StudyActions } from './useStudy'
 import { Diagram, Experiment } from './Experiment'
+import { ScenarioLab } from './ScenarioLab'
 
 export function LessonLab({
   lesson,
@@ -47,7 +48,15 @@ export function LessonLab({
             onSave={save}
             busy={busy}
           />
-          {lesson.kind === 'text' && (
+          {lesson.lab && (
+            <ScenarioLab
+              lab={lesson.lab}
+              saved={saved?.params}
+              save={save}
+              busy={busy}
+            />
+          )}
+          {lesson.kind === 'text' && !lesson.lab && (
             <div className="p-study__stack">
               <small>对比不同选择</small>
               <div className="p-study__actions">

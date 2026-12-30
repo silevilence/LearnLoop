@@ -14,3 +14,16 @@ export interface Scope {
   targets: Target[]
   pending: Record<string, string>
 }
+
+export interface Lab {
+  mode: 'switch' | 'map' | 'evidence' | 'order'
+  instruction: string
+  columns: string[]
+  frames: {
+    label: string
+    cells: string[]
+    focus: number
+    result: string
+    note: string
+  }[]
+}

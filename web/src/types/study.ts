@@ -1,4 +1,4 @@
-import type { Scope } from './analyst'
+import type { Lab, Scope } from './analyst'
 
 export interface FlowContext {
   from: string
@@ -27,6 +27,7 @@ export interface Solved extends Question {
   hint: string
 }
 export interface Lesson {
+  lab?: Lab
   image?: string
   alt?: string
   link?: string
