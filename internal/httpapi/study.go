@@ -55,7 +55,11 @@ func registerStudyRoutes(api *gin.RouterGroup, s *service.StudyService, logger *
 }
 func studyError(c *gin.Context, logger *slog.Logger, err error) {
 	var issue course.ContentIssue
+	var provider *service.ProviderError
 	switch {
+	case errors.As(err, &provider):
+		logger.ErrorContext(c.Request.Context(), "draft provider failed", "stage", provider.Stage, "status", provider.Status, "request_id", c.Writer.Header().Get("X-Request-ID"))
+		c.JSON(502, response{Code: 5101, Message: "AI 暂时未能生成可用草稿，可重试或继续手动编写"})
 	case errors.As(err, &issue):
 		c.JSON(400, response{Code: 4104, Message: issue.Error()})
 	case errors.Is(err, repository.ErrStudyConflict):

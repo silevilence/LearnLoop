@@ -30,3 +30,19 @@ func TestLoadRejectsInvalidEnvironmentPort(t *testing.T) {
 		t.Fatalf("Load() error = %v, want invalid port error", err)
 	}
 }
+
+func TestStudyProviderConfig(t *testing.T) {
+	t.Setenv("LEARNLOOP_STUDY_ENABLED", "invalid")
+	if _, err := Load(); err == nil {
+		t.Fatal("accepted invalid feature flag")
+	}
+	t.Setenv("LEARNLOOP_STUDY_ENABLED", "true")
+	t.Setenv("LEARNLOOP_AI_MODEL", "model")
+	for endpoint, valid := range map[string]bool{"http://127.0.0.1:1234/chat": true, "https://model.example/chat": true, "https://token:model@host/chat": false, "http://example.org": false, "http://": false} {
+		t.Setenv("LEARNLOOP_AI_ENDPOINT", endpoint)
+		_, err := Load()
+		if (err == nil) != valid {
+			t.Errorf("%s: %v", endpoint, err)
+		}
+	}
+}

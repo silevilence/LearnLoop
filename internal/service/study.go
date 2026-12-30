@@ -75,6 +75,13 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	d := p.Data
 	v := StudyView{TaskID: task.ID, Title: task.Title, Revision: p.Revision, Course: d.Course, Progress: d.Progress, Current: d.Current, Today: now.Format(time.DateOnly), Lessons: []course.Lesson{}}
 	v.ServerNow = now.UnixMilli()
+	if v.Progress == nil {
+		v.Progress = map[string]model.LessonProgress{}
+	}
+	v.Notes = d.Notes
+	if v.Notes == nil || d.Exam != nil {
+		v.Notes = map[string]string{}
+	}
 	if d.Exam != nil {
 		v.Exam = publicExam(d.Exam)
 		v.History = []model.StudyAnswer{}
@@ -90,7 +97,6 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	for _, l := range additions(&d) {
 		v.Available = append(v.Available, l.Title)
 	}
-	v.Notes = d.Notes
 	v.Goal = d.Goal
 	v.Agenda = agenda(&d, now)
 	v.Writings = publicWritings(d.Writings)

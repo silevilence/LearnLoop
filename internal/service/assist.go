@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -25,6 +26,17 @@ type Provider struct {
 	Host  string `json:"host"`
 	Model string `json:"model"`
 }
+
+// ProviderError retains the cause for code that needs it. Its public string and
+// logs must never contain upstream response bodies, credentials or request URLs.
+type ProviderError struct {
+	Stage  string
+	Status int
+	Cause  error
+}
+
+func (e *ProviderError) Error() string { return "draft provider: " + e.Stage }
+func (e *ProviderError) Unwrap() error { return e.Cause }
 
 func (s *StudyService) ConfigureAI(cfg config.AIConfig) {
 	endpoint, err := url.Parse(cfg.Endpoint)
@@ -63,7 +75,7 @@ func (s *StudyService) Assist(ctx context.Context, taskID string, in AssistInput
 	raw = strings.TrimPrefix(raw, "\x60\x60\x60json")
 	raw = strings.Trim(raw, "\x60 \r\n")
 	if err := json.Unmarshal([]byte(raw), &draft); err != nil || len(draft.Questions) < 2 {
-		return course.Draft{}, course.ContentIssue("生成结果格式不完整，请重试或手动编写")
+		return course.Draft{}, &ProviderError{Stage: "invalid draft", Cause: err}
 	}
 	// All references come from the user. Model output is always plain editable text.
 	draft.Source = strings.TrimSpace(in.Source) + " · AI 辅助（" + s.ai.Model + "）"
@@ -73,7 +85,7 @@ func (s *StudyService) Assist(ctx context.Context, taskID string, in AssistInput
 		draft.Questions[i].Source = draft.Source
 	}
 	if _, err := draft.Build(); err != nil {
-		return course.Draft{}, err
+		return course.Draft{}, &ProviderError{Stage: "validate reply", Cause: err}
 	}
 	return draft, nil
 }
@@ -90,7 +102,7 @@ func (s *StudyService) fetchDraft(ctx context.Context, in AssistInput) (string, 
 	endpoint := s.ai.Endpoint
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return "", course.ContentIssue("请检查 AI 服务配置")
+		return "", &ProviderError{Stage: "create request", Cause: err}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if s.ai.Token != "" {
@@ -99,12 +111,23 @@ func (s *StudyService) fetchDraft(ctx context.Context, in AssistInput) (string, 
 	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", course.ContentIssue("AI 服务连接失败，手动编辑仍可使用")
+		return "", &ProviderError{Stage: "connect", Cause: err}
+	}
+	return readReply(resp)
+}
+
+func readReply(resp *http.Response) (content string, err error) {
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			err = errors.Join(err, &ProviderError{Stage: "close", Cause: closeErr})
+		}
+	}()
+	if resp.StatusCode != http.StatusOK {
+		return "", &ProviderError{Stage: "status", Status: resp.StatusCode}
 	}
 	data, readErr := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
-	closeErr := resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || readErr != nil || closeErr != nil || len(data) > 1<<20 {
-		return "", course.ContentIssue("AI 服务未返回可用的草稿")
+	if readErr != nil || len(data) > 1<<20 {
+		return "", &ProviderError{Stage: "read", Cause: readErr}
 	}
 	var reply struct {
 		Choices []struct {
@@ -114,7 +137,7 @@ func (s *StudyService) fetchDraft(ctx context.Context, in AssistInput) (string, 
 		} `json:"choices"`
 	}
 	if err := json.Unmarshal(data, &reply); err != nil || len(reply.Choices) == 0 {
-		return "", course.ContentIssue("AI 返回的消息格式无效")
+		return "", &ProviderError{Stage: "decode", Cause: err}
 	}
 	return reply.Choices[0].Message.Content, nil
 }

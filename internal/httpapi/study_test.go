@@ -11,6 +11,10 @@ import (
 
 func studyAPI(t *testing.T) (http.Handler, string) {
 	t.Helper()
+	return studyAPIConfig(t, config.Default(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+func studyAPIConfig(t *testing.T, cfg config.Config, logger *slog.Logger) (http.Handler, string) {
+	t.Helper()
 	db, err := database.Open(config.DatabaseConfig{Driver: "sqlite", DSN: ":memory:"})
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +32,7 @@ func studyAPI(t *testing.T) (http.Handler, string) {
 	if err := database.Migrate(db); err != nil {
 		t.Fatal(err)
 	}
-	server, err := NewServer(config.Default(), db, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	server, err := NewServer(cfg, db, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
