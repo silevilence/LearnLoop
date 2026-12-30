@@ -40,6 +40,7 @@ func Lessons() ([]course.Lesson, error) {
 		qualityUnit(),
 		strategyUnit(),
 		branchUnit(),
+		switchingUnit(),
 	}
 	lessons := make([]course.Lesson, 0, len(units))
 	for _, u := range units {
