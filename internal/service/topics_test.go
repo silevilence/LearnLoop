@@ -46,6 +46,7 @@ func TestScenarioMaterials(t *testing.T) {
 	v := tr.do(StudyCommand{Action: "prepare"})
 	for _, pair := range []struct{ area, first, second, focus string }{
 		{"C1", "订单超卖", "限额预约", "适用范围"},
+		{"C2", "采集任务超时", "缓冲区积压", "截止时间"},
 	} {
 		t.Run(pair.area, func(t *testing.T) {
 			var all []model.Writing

@@ -16,6 +16,7 @@ type Topic struct {
 func Topics() []Topic {
 	var topics []Topic
 	topics = append(topics, webCases()...)
+	topics = append(topics, embeddedCases()...)
 	return topics
 }
 
