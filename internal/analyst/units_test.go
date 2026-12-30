@@ -59,6 +59,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k8-7", 1, 1, "90 万", "预算 10 万"},
 		{"k8-7", 2, 2, "7 月", "超期"},
 		{"k8-7", 4, 1, "80 万", "均可接受"},
+		{"k9-8", 2, 2, "20 允许，21 拒绝", "地址不变"},
+		{"k9-8", 3, 2, "11", "失效"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
