@@ -47,6 +47,27 @@ export function LessonLab({
             onSave={save}
             busy={busy}
           />
+          {lesson.kind === 'text' && (
+            <div className="p-study__stack">
+              <small>对比不同选择</small>
+              <div className="p-study__actions">
+                {q.options.map((opt, i) => (
+                  <Button
+                    key={opt}
+                    variant={guess === i ? 'primary' : 'secondary'}
+                    onClick={() => setGuess(i)}
+                  >
+                    {opt}
+                  </Button>
+                ))}
+              </div>
+              <div>
+                <Button disabled={busy} onClick={() => save([])}>
+                  保存学习位置
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </>

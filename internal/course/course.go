@@ -32,7 +32,9 @@ type Question struct {
 	Focus       []string  `json:"focus"`
 }
 
-func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson(), treeLesson(), dataFlowLesson()} }
+func Analyst() []Lesson {
+	return []Lesson{flowLesson(), routeLesson(), treeLesson(), dataFlowLesson(), databaseLesson(), designLesson()}
+}
 func Validate(l Lesson) error {
 	if l.ID == "" || l.Title == "" || l.Version < 1 || l.Source == "" || len(l.Questions) == 0 {
 		return fmt.Errorf("课程信息不完整")

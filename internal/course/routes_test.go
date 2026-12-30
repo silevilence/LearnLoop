@@ -26,3 +26,21 @@ func TestCourseShortestRoutes(t *testing.T) {
 	}
 	t.Fatal("missing route lesson")
 }
+
+func TestCourseKnowledge(t *testing.T) {
+	found := 0
+	for _, l := range course.Analyst() {
+		if err := course.Validate(l); err != nil {
+			t.Fatal(l.ID, err)
+		}
+		if l.ID == "db" || l.ID == "design" {
+			if l.Version < 1 || l.Source == "" || len(l.Questions) < 5 {
+				t.Fatalf("incomplete %s", l.Title)
+			}
+			found++
+		}
+	}
+	if found != 2 {
+		t.Fatal("missing knowledge groups")
+	}
+}

@@ -24,6 +24,7 @@ it('选课后可打开目标并保留已学与待练两个状态', async () => {
     course: '',
     revision: 0,
     lessons: [] as object[],
+    history: [],
     progress: {},
   }
   vi.stubGlobal(
