@@ -43,3 +43,53 @@ func TestProgramRecallDiagnosticLateAndLegacy(t *testing.T) {
 	tr.answer(true)
 	require.Equal(t, "2027-01-05", tr.state.Reviews["tree"].Due)
 }
+
+func TestProgramStrengtheningAndRelapse(t *testing.T) {
+	for _, relapse := range []bool{false, true} {
+		tr := newTrial(t)
+		tr.prepare()
+		tr.learn("flow")
+		tr.do(StudyCommand{Action: "open", Lesson: "flow"})
+		a := tr.answer(false)
+		tr.do(StudyCommand{Action: "note", Attempt: a.ID, Note: "只看了出口"})
+		tr.do(StudyCommand{Action: "correct", Attempt: a.ID})
+		c := tr.answer(true)
+		require.Equal(t, "2026-12-29", tr.state.Reviews["flow"].Due)
+		require.True(t, tr.state.Reviews["flow"].Strengthen)
+		tr.advance(1)
+		tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+		b := tr.answer(!relapse)
+		require.NotEqual(t, a.Question.ID, b.Question.ID)
+		require.NotEqual(t, c.Question.ID, b.Question.ID)
+		r := tr.state.Reviews["flow"]
+		require.True(t, r.Strengthen)
+		if relapse {
+			require.Equal(t, "2026-12-30", r.Due)
+			require.Zero(t, r.Streak)
+			tr.advance(1)
+			require.Len(t, tr.state.Daily.Proposed, 1)
+			require.Len(t, tr.state.Reviews, 1)
+			tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+			tr.answer(true)
+		} else {
+			require.Equal(t, "2027-01-01", r.Due)
+		}
+		tr.advance(3)
+		tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+		tr.answer(true)
+		r = tr.state.Reviews["flow"]
+		require.False(t, r.Strengthen)
+		require.Equal(t, tr.day.AddDate(0, 0, 7).Format(time.DateOnly), r.Due)
+		require.Equal(t, 2, r.Streak)
+		tr.advance(7)
+		tr.do(StudyCommand{Action: "review", Lesson: "flow"})
+		tr.answer(false)
+		r = tr.state.Reviews["flow"]
+		require.True(t, r.Strengthen)
+		require.Zero(t, r.Streak)
+		require.Equal(t, "只看了出口", tr.state.Notes[a.ID])
+		require.Equal(t, a.ID, tr.state.History[len(tr.state.History)-1].ID)
+		require.Equal(t, c.ID, tr.state.History[len(tr.state.History)-2].ID)
+		require.True(t, tr.state.History[1].Correct)
+	}
+}

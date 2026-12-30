@@ -16,6 +16,22 @@ func nextRecall(day time.Time, streak int) string {
 // unresolved mistakes or fabricating a successful attempt on the upgrade date.
 func restoreRecall(p *model.StudyPlan) error {
 	d := &p.Data
+	// Legacy courses only scheduled mistakes. An unfinished series is still reinforcement.
+	for id, r := range d.Reviews {
+		if r.Due == "" || r.Streak >= 2 || r.Strengthen {
+			continue
+		}
+		for _, a := range p.History {
+			if a.Lesson != id || a.Hinted || a.Mode == "correction" || a.Choice < 0 || a.Correct && a.Mode == "review" {
+				continue
+			}
+			if !a.Correct {
+				r.Strengthen = true
+				d.Reviews[id] = r
+			}
+			break
+		}
+	}
 	for _, a := range p.History {
 		r := d.Reviews[a.Lesson]
 		if r.Due != "" || !a.Correct || a.Hinted || a.Choice < 0 || a.Mode != "first" && a.Mode != "review" && !a.Diagnostic {

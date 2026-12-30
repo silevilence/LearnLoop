@@ -76,8 +76,11 @@ func rankObjective(d model.StudyData, id, day string, e experience) (rankedItem,
 		n.Kind, n.Reason, n.Attempt = "resume", "接着上次未交的题目", d.Open.ID
 		n.Repeat = d.Open.Repeat
 	case isDue(r, day):
-		n.weak = e.passes == 0
+		n.weak = r.Strengthen
 		n.Kind, n.Reason, n.date, n.rank = "review", "已到复习日 "+r.Due, r.Due, 1
+		if r.Strengthen {
+			n.Reason = "错题强化 · " + r.Due + " 到期"
+		}
 	case r.Due != "" && r.Due <= day || e.last == day:
 		return n, false
 	case !e.independent:

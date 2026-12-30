@@ -59,11 +59,14 @@ func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
 		}
 		r.Excluded = append(r.Excluded, a.Question.ID)
 	case !a.Correct:
-		r = model.Review{Due: now.AddDate(0, 0, 1).Format(time.DateOnly), Last: a.Question.ID}
+		r = model.Review{Strengthen: inProgram(d), Due: now.AddDate(0, 0, 1).Format(time.DateOnly), Last: a.Question.ID}
 	case inProgram(d) && r.Due == "" && !a.Repeat && (independentFirst(a) || a.Diagnostic):
 		r = model.Review{Due: nextRecall(now, 0), Last: a.Question.ID}
 	case a.Mode == "review" && isDue(r, a.Date) && allowedVariant(r, a.Question):
 		r.Streak++
+		if r.Streak >= 2 {
+			r.Strengthen = false
+		}
 		r.Last = a.Question.ID
 		r.Excluded = nil
 		r.Due = ""

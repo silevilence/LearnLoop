@@ -61,6 +61,7 @@ type LibraryEntry struct {
 
 // Each lesson tests one skill. Changing the wording does not create a new due item.
 type Review struct {
+	Strengthen   bool     `json:"strengthen,omitempty"`
 	Excluded     []string `json:"excluded,omitempty"`
 	Due          string   `json:"due"`
 	Last         string   `json:"last"`
