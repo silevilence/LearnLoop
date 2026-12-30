@@ -1,6 +1,7 @@
 package model
 
 type Writing struct {
+	Deadline  int64         `json:"deadline,omitempty"`
 	ID        string        `json:"id"`
 	Kind      string        `json:"kind"`
 	Title     string        `json:"title"`

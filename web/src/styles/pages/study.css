@@ -269,3 +269,21 @@
 .p-study__coverage > strong {
   font-size: var(--font-size-md);
 }
+
+.p-study__number {
+  width: 6em;
+}
+.p-study__compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.p-study__compare > div {
+  background: var(--color-surface-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.p-study {
+  overflow-wrap: anywhere;
+}

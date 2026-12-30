@@ -68,3 +68,47 @@ it('逐项自评后只针对漏点创建复练', () => {
     expect.any(String),
   )
 })
+
+it('可以对照两稿文字和自评', () => {
+  const v1: Writing = {
+    ...draft,
+    id: 'old',
+    kind: 'outline',
+    submitted: '2026-12-29',
+    items: [
+      {
+        prompt: '效果',
+        text: '效果很好',
+        points: [
+          { id: 'proof', name: '验证', reference: '依据', mark: 'missed' },
+        ],
+      },
+    ],
+  }
+  const v2: Writing = {
+    ...v1,
+    id: 'new',
+    parent: 'old',
+    version: 2,
+    items: [
+      {
+        prompt: '效果',
+        text: '日志支持',
+        points: [{ id: 'proof', name: '验证', reference: '依据', mark: 'met' }],
+      },
+    ],
+  }
+  render(
+    <MemoryRouter>
+      <WritingPage
+        id="new"
+        busy={false}
+        send={vi.fn()}
+        data={sampleStudy({ writings: [v2, v1] })}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('效果很好')).toBeVisible()
+  expect(screen.getByText('验证 · 遗漏')).toBeVisible()
+  expect(screen.getByText('验证 · 已满足')).toBeVisible()
+})

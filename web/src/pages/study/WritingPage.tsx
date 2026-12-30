@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Countdown } from './Countdown'
+import { SourcePanel, WritingTools } from './WritingTools'
+import { useTimedSave } from './useTimedSave'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Writing, Mark, RubricPoint } from '../../api/study'
 import { Button } from '../../components/ui/Button'
@@ -81,8 +84,11 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
   return (
     <>
       <section className="c-panel p-study__intro">
-        <Link to="?train=case" className="p-study__link">
-          案例分析 · 作答与复练
+        <Link
+          to={w.kind === 'case' ? '?train=case' : '?train=essay'}
+          className="p-study__link"
+        >
+          {w.kind === 'case' ? '案例分析' : '论文训练'} · 作答与复练
         </Link>
         <h1>{w.title}</h1>
         <small>
@@ -105,12 +111,24 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
 }
 
 type Props = StudyActions & { w: Writing }
-function WritingEditor({ w, busy, send }: Props) {
+function WritingEditor({ w, busy, send, data }: Props) {
   const key = 'writing-' + w.id + '-'
   const [texts, setTexts] = useState(() =>
     w.items.map((item, i) => sessionStorage.getItem(key + i) ?? item.text),
   )
   const [confirm, setConfirm] = useState(false)
+  const dirty = texts.some((v, i) => w.items[i].text !== v)
+  const sync = useTimedSave(
+    Boolean(w.deadline) && dirty,
+    busy,
+    JSON.stringify(texts),
+    () => send({ action: 'saveWriting', attempt: w.id, texts }),
+  )
+  function change(i: number, value: string) {
+    const v = value.slice(0, 16000)
+    setTexts(texts.map((t, k) => (i === k ? v : t)))
+    sessionStorage.setItem(key + i, v)
+  }
   async function save(handIn: boolean) {
     const result = await send(
       { action: handIn ? 'handIn' : 'saveWriting', attempt: w.id, texts },
@@ -121,22 +139,38 @@ function WritingEditor({ w, busy, send }: Props) {
   }
   return (
     <section className="c-panel p-study__stack">
+      {w.deadline && (
+        <div className="p-study__actions">
+          <Countdown
+            data={data}
+            busy={busy}
+            send={send}
+            deadline={w.deadline}
+          />
+          <small>{sync} · 到时收取已同步内容</small>
+        </div>
+      )}
+      {w.kind !== 'case' && (
+        <SourcePanel
+          taskId={data.taskId}
+          all={data.writings ?? []}
+          w={w}
+          append={(i, v) => change(i, [texts[i], v].filter(Boolean).join('\n'))}
+        />
+      )}
       {w.items.map((item, i) => (
         <label className="p-study__stack" key={i}>
           <strong>
             {i + 1}. {item.prompt}
           </strong>
           <textarea
-            disabled={busy}
-            rows={6}
+            disabled={busy && !w.deadline}
+            rows={w.kind === 'essay' ? 18 : w.kind === 'outline' ? 3 : 6}
             value={texts[i]}
             maxLength={16000}
-            onChange={(e) => {
-              const v = e.target.value
-              setTexts(texts.map((t, k) => (i === k ? v : t)))
-              sessionStorage.setItem(key + i, v)
-            }}
+            onChange={(e) => change(i, e.target.value)}
           />
+          <small>{texts[i].length} / 16000 字符</small>
         </label>
       ))}
       <div className="p-study__actions">
@@ -172,6 +206,7 @@ function ReviewWriting({ w, ...actions }: Props) {
   return (
     <>
       <p>请按自己的原文核对。自评只用来安排复练，不代表考试分数。</p>
+      {w.kind !== 'case' && <WritingTools {...actions} w={w} />}
       {w.items.map((item, i) => (
         <section key={i} className="c-panel p-study__stack">
           <h2>

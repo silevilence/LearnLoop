@@ -52,16 +52,7 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		return ErrInvalidInput
 	}
 	if c.Action == "startWriting" {
-		if c.Kind != "case" {
-			return ErrInvalidInput
-		}
-		for _, w := range d.Writings {
-			if w.Kind == c.Kind && w.Submitted == "" && w.Parent == "" {
-				return ErrInvalidInput
-			}
-		}
-		addWriting(d, deliveryCase())
-		return nil
+		return startWriting(d, c, now)
 	}
 	for i := range d.Writings {
 		w := &d.Writings[i]
@@ -69,6 +60,8 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 			continue
 		}
 		switch c.Action {
+		case "newDraft":
+			return newDraft(d, *w)
 		case "saveWriting", "handIn":
 			if w.Submitted != "" || len(w.Items) != len(c.Texts) {
 				return ErrInvalidInput
@@ -120,6 +113,10 @@ func markWriting(d *model.StudyData, w *model.Writing, c StudyCommand) error {
 			goal.Mark = ""
 			next := model.Writing{ID: uuid.NewString(), Kind: w.Kind, Title: goal.Name, Version: w.Version, Brief: w.Brief, Parent: w.ID, Focus: goal.ID,
 				Items: []model.WrittenItem{{Prompt: item.Prompt + " 这次只练「" + goal.Name + "」。", Points: []model.RubricPoint{goal}}}}
+			if w.Kind != "case" {
+				next.Items[0].Text = item.Text
+				next.Version = w.Version + 1
+			}
 			addWriting(d, next)
 			return nil
 		}

@@ -10,6 +10,7 @@ import { ReviewPanel } from './ReviewPanel'
 import { RetentionReport } from './RetentionReport'
 import { Coverage } from './Coverage'
 import { WritingPage, WritingList } from './WritingPage'
+import { EssayList } from './EssayList'
 import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -63,6 +64,8 @@ function Workspace({ taskId }: { taskId: string }) {
           id={params.get('writing')!}
           key={params.get('writing')}
         />
+      ) : params.get('train') === 'essay' ? (
+        <EssayList {...actions} />
       ) : params.has('train') ? (
         <WritingList {...actions} />
       ) : params.has('answer') ? (
@@ -92,6 +95,11 @@ function CourseList({ data, busy, send }: StudyActions) {
           系统分析师 · 已学 {read} / {data.lessons.length} 节
         </small>
         <h1>学习路线</h1>
+        {data.course === 'analyst' && (
+          <Link className="c-button" to="?train=essay">
+            论文训练
+          </Link>
+        )}
         {data.course === 'analyst' && (
           <Link className="c-button" to="?train=case">
             案例分析

@@ -24,6 +24,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Minutes  int      `json:"minutes"`
 	Kind     string   `json:"kind"`
 	Texts    []string `json:"texts"`
 	Point    string   `json:"point"`
@@ -39,6 +40,7 @@ type StudyCommand struct {
 	Params   []int    `json:"params"`
 }
 type StudyView struct {
+	ServerNow int64                           `json:"serverNow"`
 	Writings  []model.Writing                 `json:"writings,omitempty"`
 	Available []string                        `json:"available,omitempty"`
 	Reviews   map[string]model.Review         `json:"reviews"`
@@ -63,6 +65,7 @@ func studyView(task model.StudyTask, p model.StudyPlan, now time.Time) StudyView
 		v.Lessons = append(v.Lessons, lesson)
 	}
 	v.Open = publicQuestion(d.Open)
+	v.ServerNow = now.UnixMilli()
 	for _, l := range additions(&d) {
 		v.Available = append(v.Available, l.Title)
 	}
@@ -85,6 +88,16 @@ func (s *StudyService) Workspace(ctx context.Context, id string, c StudyCommand)
 		return StudyView{}, fmt.Errorf("study record: %w", err)
 	}
 	now := s.now()
+	if expireWritings(&plan, now) {
+		plan.Revision++
+		if err := s.repo.SaveStudy(ctx, plan); err != nil {
+			return StudyView{}, fmt.Errorf("save expired writing: %w", err)
+		}
+		plan.CheckIn = nil
+	}
+	if c.Action == "collect" {
+		return studyView(task, plan, now), nil
+	}
 	if c.Action == "" || c.Action == "enroll" && plan.Data.Course == c.Course && plan.Revision > 0 {
 		return studyView(task, plan, now), nil
 	}
@@ -127,7 +140,7 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
-	case "startWriting", "saveWriting", "handIn", "rate", "rewrite":
+	case "startWriting", "saveWriting", "handIn", "rate", "rewrite", "newDraft":
 		return handleWriting(p, c, now)
 	}
 	if c.Action == "upgrade" && d.Course == "analyst" {

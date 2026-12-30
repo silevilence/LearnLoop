@@ -38,7 +38,7 @@ export interface Progress {
   step: string
   params?: number[]
 }
-export type WritingKind = 'case'
+export type WritingKind = 'case' | 'outline' | 'paragraph' | 'essay'
 export type Mark = 'met' | 'missed' | ''
 export interface RubricPoint {
   id: string
@@ -47,6 +47,7 @@ export interface RubricPoint {
   mark?: Mark
 }
 export interface Writing {
+  deadline?: number
   id: string
   kind: WritingKind
   title: string
@@ -58,6 +59,7 @@ export interface Writing {
   items: { prompt: string; text: string; points?: RubricPoint[] }[]
 }
 export interface Study {
+  serverNow?: number
   writings?: Writing[]
   available?: string[]
   reviews?: Record<
@@ -82,7 +84,9 @@ export interface Study {
   today: string
 }
 export type Command =
-  | { action: 'startWriting'; kind: WritingKind }
+  | { action: 'startWriting'; kind: WritingKind; minutes?: number }
+  | { action: 'newDraft'; attempt: string }
+  | { action: 'collect' }
   | { action: 'saveWriting' | 'handIn'; attempt: string; texts: string[] }
   | { action: 'rate'; attempt: string; point: string; mark: Mark }
   | { action: 'rewrite'; attempt: string; point: string }
