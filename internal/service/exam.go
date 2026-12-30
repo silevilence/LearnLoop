@@ -18,12 +18,13 @@ type PaperInput struct {
 	Essay     string   `json:"essay"`
 }
 type ExamView struct {
-	ID       string          `json:"id"`
-	Deadline int64           `json:"deadline"`
-	Items    []*OpenQuestion `json:"items"`
-	Choices  []int           `json:"choices"`
-	Case     model.Writing   `json:"case"`
-	Essay    model.Writing   `json:"essay"`
+	Rules    *model.ExamRules `json:"rules,omitempty"`
+	ID       string           `json:"id"`
+	Deadline int64            `json:"deadline"`
+	Items    []*OpenQuestion  `json:"items"`
+	Choices  []int            `json:"choices"`
+	Case     model.Writing    `json:"case"`
+	Essay    model.Writing    `json:"essay"`
 }
 
 func publicExam(p *model.MockPaper) *ExamView {
@@ -31,7 +32,7 @@ func publicExam(p *model.MockPaper) *ExamView {
 		return nil
 	}
 	parts := publicWritings([]model.Writing{p.Case, p.Essay})
-	v := &ExamView{ID: p.ID, Deadline: p.Deadline, Case: parts[0], Essay: parts[1]}
+	v := &ExamView{Rules: p.Rules, ID: p.ID, Deadline: p.Deadline, Case: parts[0], Essay: parts[1]}
 	for i := range p.Objectives {
 		a := &p.Objectives[i]
 		v.Items = append(v.Items, publicQuestion(a))
@@ -50,7 +51,7 @@ func startExam(p *model.StudyPlan, minutes int, now time.Time) error {
 			return course.ContentIssue("请先交卷正在计时的论文")
 		}
 	}
-	mock := &model.MockPaper{ID: uuid.NewString(), Deadline: now.Add(time.Duration(minutes) * time.Minute).UnixMilli(), Case: paperCase(), Essay: paperEssay()}
+	mock := &model.MockPaper{Rules: shortRules(d, minutes), ID: uuid.NewString(), Deadline: now.Add(time.Duration(minutes) * time.Minute).UnixMilli(), Case: paperCase(), Essay: paperEssay()}
 	questions := course.PaperQuestions()
 	for _, id := range []string{"flow", "route", "tree", "dfd", "db", "design"} {
 		l := findLesson(d, id)
@@ -94,7 +95,7 @@ func gradeExam(plan *model.StudyPlan, now time.Time, timeout bool) {
 	d := &plan.Data
 	p := d.Exam
 	day := now.Format(time.DateOnly)
-	result := model.ExamResult{ID: p.ID, Date: day, Timeout: timeout, CaseID: p.Case.ID, EssayID: p.Essay.ID}
+	result := model.ExamResult{Rules: p.Rules, ID: p.ID, Date: day, Timeout: timeout, CaseID: p.Case.ID, EssayID: p.Essay.ID}
 	attempted := false
 	for _, a := range p.Objectives {
 		a.Sequence = plan.Revision + 1

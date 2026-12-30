@@ -1,3 +1,4 @@
+import { MockSetup } from './MockSetup'
 import { answerOutcome } from '../../utils/answerLabels'
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
@@ -29,46 +30,49 @@ export function ExamPage(actions: StudyActions) {
   }
   return (
     <>
-      <section className="c-panel p-study__intro">
-        <small>系统分析师 · 原创试学卷 01</small>
-        <h1>三科模拟卷</h1>
-        <p>
-          6
-          道单选、一道双问案例、一篇论文。题量和时间为试学设置，重复开卷会使用同一套题。
-        </p>
-        <p>
-          三科共用一个倒计时。可切换题目，交卷后再看解析和评分点。离开页面仍继续计时，到时按服务端已保存的内容交卷。
-        </p>
-        {data.open ? (
-          <Link className="c-button" to={'?answer=' + data.open.id}>
-            先完成未交题
-          </Link>
-        ) : (
-          <>
-            <label>
-              总时长（分钟）{' '}
-              <input
-                type="number"
-                className="p-study__number"
-                min={1}
-                max={480}
-                value={minutes || ''}
-                onChange={(e) => setMinutes(Number(e.target.value))}
-              />
-            </label>
-            <Button
-              variant="primary"
-              loading={busy}
-              disabled={
-                !Number.isInteger(minutes) || minutes < 1 || minutes > 480
-              }
-              onClick={() => void start()}
-            >
-              开始计时答卷
-            </Button>
-          </>
-        )}
-      </section>
+      <MockSetup {...actions} />
+      {(!data.simulation || data.simulation.mode === 'short') && (
+        <section className="c-panel p-study__intro">
+          <small>系统分析师 · 原创试学卷 01</small>
+          <h1>三科模拟卷</h1>
+          <p>
+            6
+            道单选、一道双问案例、一篇论文。题量和时间为试学设置，重复开卷会使用同一套题。
+          </p>
+          <p>
+            三科共用一个倒计时。可切换题目，交卷后再看解析和评分点。离开页面仍继续计时，到时按服务端已保存的内容交卷。
+          </p>
+          {data.open ? (
+            <Link className="c-button" to={'?answer=' + data.open.id}>
+              先完成未交题
+            </Link>
+          ) : (
+            <>
+              <label>
+                总时长（分钟）{' '}
+                <input
+                  type="number"
+                  className="p-study__number"
+                  min={1}
+                  max={480}
+                  value={minutes || ''}
+                  onChange={(e) => setMinutes(Number(e.target.value))}
+                />
+              </label>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={
+                  !Number.isInteger(minutes) || minutes < 1 || minutes > 480
+                }
+                onClick={() => void start()}
+              >
+                开始计时答卷
+              </Button>
+            </>
+          )}
+        </section>
+      )}
       {!!data.exams?.length && (
         <section className="c-panel p-study__stack">
           <h2>往次模拟</h2>
@@ -276,6 +280,11 @@ function Report({ data, result: r }: StudyActions & { result: ExamResult }) {
           {r.date} · {r.timeout ? '到时收卷' : '已交卷'}
         </small>
         <h1>三科回顾</h1>
+        {r.rules && (
+          <small>
+            短练 · {r.rules.version} · {r.rules.joint} 分钟
+          </small>
+        )}
         <p>
           单选题按题判分，错题和未答题可复练。案例和论文分别自评，不合成预测成绩。
         </p>

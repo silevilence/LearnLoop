@@ -31,6 +31,7 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
+	Version   string        `json:"version"`
 	Item      string        `json:"item"`
 	Limit     int           `json:"limit"`
 	Confirmed bool          `json:"confirmed"`
@@ -54,6 +55,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Simulation *SimulationView                 `json:"simulation,omitempty"`
 	Recall     *RecallBoard                    `json:"recall,omitempty"`
 	Points     *PointBoard                     `json:"points,omitempty"`
 	Forecast   *Forecast                       `json:"forecast,omitempty"`
@@ -108,6 +110,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 	if inProgram(&d) {
 		scope := analyst.PublicScope()
 		v.Scope = &scope
+		v.Simulation = simulationOptions(&d)
 		v.Topics = analyst.Topics()
 		v.Points = pointBoard(d.Writings, v.Today, v.Topics)
 		v.Recall = recallBoard(&d, now)
@@ -247,6 +250,8 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 		}
 		d.Program.Active = false
 		return nil
+	case "mockRules":
+		return selectRules(d, c)
 	case "startExam":
 		return startExam(p, c.Minutes, now)
 	case "saveExam", "finishExam":

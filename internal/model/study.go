@@ -32,6 +32,7 @@ type StudyData struct {
 }
 
 type Program struct {
+	MockPrefs  MockPreferences
 	Exposures  map[string][]string
 	Change     string
 	Drill      *Drill

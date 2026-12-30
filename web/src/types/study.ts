@@ -1,3 +1,4 @@
+import type { ExamRules, Simulation, MockMode } from './simulation'
 import type { DailyView } from './daily'
 import type { Lab, Scope, Topic, StudyPath, ProgressRow } from './analyst'
 
@@ -119,6 +120,7 @@ export interface Step {
   attempt?: string
 }
 export interface Exam {
+  rules?: ExamRules
   id: string
   deadline: number
   items: (Question & { lesson: string; kind: string })[]
@@ -132,6 +134,7 @@ export interface PaperInput {
   essay: string
 }
 export interface ExamResult {
+  rules?: ExamRules
   id: string
   date: string
   timeout: boolean
@@ -164,6 +167,7 @@ export interface RecallItem {
   attempt?: string
 }
 export interface Study {
+  simulation?: Simulation
   recall?: {
     ready: RecallItem[]
     week: RecallItem[]
@@ -276,6 +280,7 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | { action: 'mockRules'; kind: MockMode; version: string }
   | { action: 'openStep'; item: string }
   | { action: 'dailyStart' }
   | { action: 'dailyOpen'; attempt: string; item: string }
