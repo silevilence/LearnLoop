@@ -54,6 +54,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k5-7", 3, 2, "直接取消", "禁止直接取消"},
 		{"k6-3", 2, 2, "8 天", "工期 8 天"},
 		{"k6-3", 4, 1, "9 天", "甲成为关键路径"},
+		{"k7-4", 2, 1, "可批本人单", "冲突"},
+		{"k7-4", 3, 1, "仍可查本人单", "保留查询"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
