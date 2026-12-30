@@ -76,6 +76,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k15-1", 4, 3, "改写记录", "均已满足"},
 		{"k16-1", 1, 3, "0 万元", "第 3 年末"},
 		{"k16-1", 2, 4, "0 万元", "第 4 年末"},
+		{"k17-1", 1, 3, "4 分钟", "4 分钟"},
+		{"k17-1", 2, 3, "3 分钟", "3 分钟"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
