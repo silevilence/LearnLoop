@@ -16,7 +16,7 @@
 
 ### 互动学习与错题复习
 
-从「备考系统分析师」开始，让学习者能动手验证一个知识点，答错后回到原图，隔天换题再试。详见[改造计划与样题 A–E](docs/learning-plan.md)和[参考项目调研](docs/research/learning-references.md)。
+从「备考系统分析师」开始，让学习者能动手验证一个知识点，答错后回到原图，隔天换题再试。详见[改造计划与样题 A–E](docs/learning-plan.md)、[参考项目调研](docs/research/learning-references.md)和[试学验收记录](docs/study-acceptance.md)。
 
 #### 第一阶段 · 用最大流跑通一节课
 
