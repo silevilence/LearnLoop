@@ -1,3 +1,4 @@
+import { ReviewHistory } from './ReviewHistory'
 import { Link } from 'react-router-dom'
 import type { Answer, Study } from '../../types/study'
 import { retention } from '../../utils/retention'
@@ -13,6 +14,7 @@ function RecordLink({ label, answer }: { label: string; answer?: Answer }) {
 }
 
 export function RetentionReport({ data }: { data: Study }) {
+  if (data.scope) return <ReviewHistory data={data} />
   const { rows, sample, passed, incomplete, late, repeated } = retention(
     data.history ?? [],
     data.today,
