@@ -12,23 +12,30 @@ import (
 
 // Do not embed the stored sitting here. Only the current subject is public.
 type SittingView struct {
-	ID               string `json:"id"`
-	Phase            string `json:"phase"`
-	Name             string `json:"name"`
-	Edition          string `json:"edition"`
-	Seen             bool   `json:"seen"`
-	Started          int64  `json:"started"`
-	Deadline         int64  `json:"deadline"`
-	Earliest         int64  `json:"earliest"`
-	KnowledgeTimeout bool   `json:"knowledgeTimeout"`
-	CaseEntered      bool   `json:"caseEntered"`
-	CaseTimeout      bool   `json:"caseTimeout"`
-	CaseAbsent       bool   `json:"caseAbsent"`
+	Items            []MockPrompt     `json:"items,omitempty"`
+	Draft            *model.MockDraft `json:"draft,omitempty"`
+	SavedAt          int64            `json:"savedAt,omitempty"`
+	Missing          []string         `json:"missing,omitempty"`
+	Unselected       []int            `json:"unselected,omitempty"`
+	Vacant           int              `json:"vacant,omitempty"`
+	ID               string           `json:"id"`
+	Phase            string           `json:"phase"`
+	Name             string           `json:"name"`
+	Edition          string           `json:"edition"`
+	Seen             bool             `json:"seen"`
+	Started          int64            `json:"started"`
+	Deadline         int64            `json:"deadline"`
+	Earliest         int64            `json:"earliest"`
+	KnowledgeTimeout bool             `json:"knowledgeTimeout"`
+	CaseEntered      bool             `json:"caseEntered"`
+	CaseTimeout      bool             `json:"caseTimeout"`
+	CaseAbsent       bool             `json:"caseAbsent"`
 }
 
 func currentSitting(s *model.Sitting) *SimulationView {
 	v := &SittingView{ID: s.ID, Phase: s.Phase, Name: s.Sheet.Name, Edition: s.Sheet.Version, Seen: s.Seen, Started: s.Started, Deadline: s.Deadline(), KnowledgeTimeout: s.KnowledgeTimeout, CaseEntered: s.CaseEntered, CaseTimeout: s.CaseTimeout, CaseAbsent: s.CaseAbsent}
 	v.Earliest = firstSubmission(s)
+	projectCard(s, v)
 	return &SimulationView{Active: v, Mode: s.Mode, Rules: s.Rules}
 }
 
@@ -70,6 +77,9 @@ func beginMock(d *model.StudyData, c StudyCommand, now time.Time) error {
 				continue
 			}
 			s := &model.Sitting{ID: uuid.NewString(), Mode: opts.Mode, Phase: "knowledge", Seen: opt.Seen, Sheet: p, Rules: opts.Rules, Started: now.UnixMilli()}
+			s.Knowledge = newCard("knowledge", p.Choices)
+			s.Cases = newCard("case", p.Cases)
+			s.Cases.Picks = []int{s.Rules.Format.RequiredCase}
 			d.Program.Run = s
 			if d.Program.SeenPapers == nil {
 				d.Program.SeenPapers = map[string]bool{}
@@ -82,10 +92,21 @@ func beginMock(d *model.StudyData, c StudyCommand, now time.Time) error {
 }
 
 func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
-	if s.ID != c.Attempt || !c.Confirmed {
+	if s.ID != c.Attempt || c.Action != "saveMock" && !c.Confirmed {
 		return ErrInvalidInput
 	}
 	at := now.UnixMilli()
+	if c.Action == "saveMock" || c.Card != nil {
+		if c.Action != "saveMock" && c.Action != "handKnowledge" && c.Action != "handCases" {
+			return ErrInvalidInput
+		}
+		if err := storeCard(s, c.Card, at); err != nil {
+			return err
+		}
+		if c.Action == "saveMock" {
+			return nil
+		}
+	}
 	switch c.Action {
 	case "handKnowledge":
 		if s.Phase != "knowledge" {
@@ -110,6 +131,9 @@ func advanceSitting(s *model.Sitting, c StudyCommand, now time.Time) error {
 		}
 		if at < firstSubmission(s) {
 			return course.ContentIssue("案例分析尚未到可交卷时间")
+		}
+		if err := checkPicks(s.Cases.Picks, s.Rules.Format, true); err != nil {
+			return err
 		}
 		s.CaseEnd, s.Phase = at, "break"
 	default:

@@ -1,4 +1,4 @@
-import type { ExamRules, Simulation, MockMode } from './simulation'
+import type { ExamRules, Simulation, MockMode, MockCommand } from './simulation'
 import type { DailyView } from './daily'
 import type { Lab, Scope, Topic, StudyPath, ProgressRow } from './analyst'
 
@@ -280,6 +280,7 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | MockCommand
   | { action: 'mockRules'; kind: MockMode; version: string }
   | { action: 'openStep'; item: string }
   | { action: 'dailyStart' }

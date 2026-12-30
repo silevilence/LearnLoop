@@ -62,7 +62,9 @@ func TestSittingJointClock(t *testing.T) {
 			tr.do(tr.mockAction("enterCases"))
 			tr.reject(tr.mockAction("skipCases"))
 			tr.tick(179 - at)
-			finish := tr.mockAction("handCases")
+			card := *tr.state.Simulation.Active.Draft
+			card.Picks = []int{1, 2, 3}
+			finish := tr.card("handCases", card)
 			tr.reject(finish)
 			tr.tick(1)
 			tr.do(finish)

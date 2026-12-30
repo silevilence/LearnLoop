@@ -36,9 +36,57 @@ export interface PaperOption {
   version: string
 }
 export interface Simulation {
+  active?: Sitting
   papers?: PaperOption[]
   mode: MockMode
   rules: ExamRules
   batches: ExamRules[]
   shortSeen: boolean
 }
+
+export type MockPhase = 'knowledge' | 'case' | 'break' | 'essay'
+export interface MockDraft {
+  phase: MockPhase
+  cursor: number
+  flags: boolean[]
+  choices?: number[]
+  texts?: string[][]
+  picks?: number[]
+}
+export interface MockPrompt {
+  title?: string
+  material?: string
+  prompt?: string
+  options?: string[]
+  trace?: { label: string; actor: string; fact: string }[]
+  parts?: string[]
+}
+export interface Sitting {
+  id: string
+  phase: MockPhase
+  name: string
+  edition: string
+  seen: boolean
+  started: number
+  deadline: number
+  earliest: number
+  knowledgeTimeout: boolean
+  caseEntered: boolean
+  caseTimeout: boolean
+  caseAbsent: boolean
+  savedAt?: number
+  draft?: MockDraft
+  items?: MockPrompt[]
+  missing?: string[]
+  unselected?: number[]
+  vacant?: number
+}
+export type MockCommand =
+  | { action: 'saveMock'; attempt: string; card: MockDraft }
+  | {
+      action: 'handKnowledge' | 'handCases'
+      attempt: string
+      confirmed: true
+      card: MockDraft
+    }
+  | { action: 'enterCases' | 'skipCases'; attempt: string; confirmed: true }

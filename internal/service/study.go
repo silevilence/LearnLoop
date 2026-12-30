@@ -31,28 +31,29 @@ type StudyService struct {
 func NewStudyService(r StudyRepository) *StudyService { return &StudyService{repo: r, now: time.Now} }
 
 type StudyCommand struct {
-	Version   string        `json:"version"`
-	Item      string        `json:"item"`
-	Limit     int           `json:"limit"`
-	Confirmed bool          `json:"confirmed"`
-	Paper     *PaperInput   `json:"paper"`
-	Bank      []BankInput   `json:"bank"`
-	Draft     *course.Draft `json:"draft"`
-	Goal      *model.Goal   `json:"goal"`
-	Minutes   int           `json:"minutes"`
-	Kind      string        `json:"kind"`
-	Texts     []string      `json:"texts"`
-	Point     string        `json:"point"`
-	Mark      string        `json:"mark"`
-	Note      string        `json:"note"`
-	Attempt   string        `json:"attempt"`
-	Choice    *int          `json:"choice"`
-	Action    string        `json:"action"`
-	Revision  int           `json:"revision"`
-	Course    string        `json:"course"`
-	Lesson    string        `json:"lesson"`
-	Step      string        `json:"step"`
-	Params    []int         `json:"params"`
+	Card      *model.MockDraft `json:"card"`
+	Version   string           `json:"version"`
+	Item      string           `json:"item"`
+	Limit     int              `json:"limit"`
+	Confirmed bool             `json:"confirmed"`
+	Paper     *PaperInput      `json:"paper"`
+	Bank      []BankInput      `json:"bank"`
+	Draft     *course.Draft    `json:"draft"`
+	Goal      *model.Goal      `json:"goal"`
+	Minutes   int              `json:"minutes"`
+	Kind      string           `json:"kind"`
+	Texts     []string         `json:"texts"`
+	Point     string           `json:"point"`
+	Mark      string           `json:"mark"`
+	Note      string           `json:"note"`
+	Attempt   string           `json:"attempt"`
+	Choice    *int             `json:"choice"`
+	Action    string           `json:"action"`
+	Revision  int              `json:"revision"`
+	Course    string           `json:"course"`
+	Lesson    string           `json:"lesson"`
+	Step      string           `json:"step"`
+	Params    []int            `json:"params"`
 }
 type StudyView struct {
 	Simulation *SimulationView                 `json:"simulation,omitempty"`

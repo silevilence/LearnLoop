@@ -1,7 +1,18 @@
 package model
 
-// Sitting is the task-private snapshot. All time fields use Unix milliseconds.
+// MockDraft uses one-based question numbers and zero-based option indices.
+type MockDraft struct {
+	Phase   string     `json:"phase"`
+	Cursor  int        `json:"cursor"`
+	Flags   []bool     `json:"flags"`
+	Choices []int      `json:"choices,omitempty"`
+	Texts   [][]string `json:"texts,omitempty"`
+	Picks   []int      `json:"picks,omitempty"`
+}
+
 type Sitting struct {
+	Knowledge, Cases                                       MockDraft
+	SavedAt                                                int64
 	ID, Mode, Phase                                        string
 	Seen                                                   bool
 	Sheet                                                  PaperSet

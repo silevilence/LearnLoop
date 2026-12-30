@@ -502,3 +502,34 @@
   bottom: 100%;
   left: 50%;
 }
+
+.p-study .p-study__mock-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+.p-study__mock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: var(--space-2);
+}
+.p-study__mock-grid button {
+  min-height: 44px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line-strong);
+}
+.p-study__mock-grid .is-done {
+  color: var(--color-primary);
+  background: var(--color-mint);
+}
+.p-study__mock-grid [aria-current] {
+  border: 2px solid var(--color-primary);
+  font-weight: 700;
+}
+.p-study #exam-question {
+  scroll-margin-top: 6rem;
+  overflow-wrap: anywhere;
+}
+.p-study .p-study__options > p {
+  grid-column: 1/-1;
+}

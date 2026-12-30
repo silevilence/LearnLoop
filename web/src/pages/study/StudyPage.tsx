@@ -20,6 +20,7 @@ import { DailyPanel } from './DailyPanel'
 import { GoalPanel } from './GoalPanel'
 import { AuthorPage } from './AuthorPage'
 import { ImportPage } from './ImportPage'
+import { SittingPage } from './SittingPage'
 import { ExamPage } from './ExamPage'
 import { LessonImage } from './LessonImage'
 import { AnswerPage, PracticeButton } from './AnswerPage'
@@ -41,10 +42,10 @@ function Workspace({ taskId }: { taskId: string }) {
     <div className="p-study">
       <nav aria-label="课程位置">
         <Link to={'/tasks/' + taskId}>← {data?.title || '返回任务'}</Link>
-        {params.has('fromExam') && (
+        {!data?.simulation?.active && params.has('fromExam') && (
           <Link to={'?exam=' + params.get('fromExam')}>返回三科回顾</Link>
         )}
-        {params.size > 0 && !data?.exam && (
+        {params.size > 0 && !data?.exam && !data?.simulation?.active && (
           <Link to={'/tasks/' + taskId + '/study'}>学习路线</Link>
         )}
       </nav>
@@ -54,6 +55,12 @@ function Workspace({ taskId }: { taskId: string }) {
         <div
           className="c-skeleton c-skeleton--large"
           aria-label="正在加载课程"
+        />
+      ) : data?.simulation?.active ? (
+        <SittingPage
+          {...actions}
+          active={data.simulation.active}
+          key={data.simulation.active.id + data.simulation.active.phase}
         />
       ) : data?.exam || (params.has('exam') && data?.course === 'analyst') ? (
         <ExamPage {...actions} />

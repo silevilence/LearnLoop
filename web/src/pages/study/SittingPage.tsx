@@ -1,0 +1,205 @@
+import { useState } from 'react'
+import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { useDeadline } from '../../hooks/useDeadline'
+import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
+import { useStudyDraft } from '../../hooks/useStudyDraft'
+import { useTimedSave } from '../../hooks/useTimedSave'
+import type { MockDraft, Sitting } from '../../types/simulation'
+import { Countdown } from './Countdown'
+import { blanks, selectionWarning } from '../../utils/mockCard'
+import { CasePicks, NavigationCard, MockQuestion } from './MockCard'
+import type { StudyActions } from './useStudy'
+
+type Props = StudyActions & { active: Sitting }
+const names = {
+  knowledge: '综合知识',
+  case: '案例分析',
+  break: '连考已结束',
+  essay: '论文',
+}
+export function SittingPage({ active: s, ...actions }: Props) {
+  const { data } = actions
+  const sim = data.simulation!
+  return (
+    <>
+      <section className="c-panel p-study__row">
+        <div>
+          <small>
+            {s.name} · {s.edition} · {s.seen ? '重做 · ' : ''}
+            {sim.mode === 'strict' ? '严格模考' : '整卷练习'}
+          </small>
+          <h1>{names[s.phase]}</h1>
+        </div>
+        {!!s.deadline && (
+          <Countdown key={s.deadline} {...actions} deadline={s.deadline} />
+        )}
+      </section>
+      {s.phase === 'break' ? (
+        <BreakPage active={s} {...actions} />
+      ) : s.phase === 'case' && !s.caseEntered ? (
+        <CaseEntry active={s} {...actions} />
+      ) : s.draft && s.items?.length ? (
+        <ActiveCard
+          key={s.id + s.phase}
+          active={s}
+          {...actions}
+          saved={s.draft}
+        />
+      ) : (
+        <Button
+          loading={actions.busy}
+          onClick={() => void actions.send({ action: 'collect' })}
+        >
+          重新加载试卷
+        </Button>
+      )}
+    </>
+  )
+}
+function CaseEntry({ active: s, data, send, busy }: Props) {
+  const [skip, setSkip] = useState(false)
+  const sim = data.simulation!
+  return (
+    <section className="c-panel p-study__stack">
+      <h2>综合知识已{s.knowledgeTimeout ? '到时收卷' : '交卷'}，不能再改答</h2>
+      <p>
+        案例分析已开始计时，离开此页也会继续。
+        {sim.mode === 'strict'
+          ? '继续作答后，连考第 ' + sim.rules.caseSubmit + ' 分钟起才可交卷。'
+          : ''}
+      </p>
+      <div className="p-study__actions">
+        <Button
+          variant="primary"
+          loading={busy}
+          onClick={() =>
+            void send({ action: 'enterCases', attempt: s.id, confirmed: true })
+          }
+        >
+          继续案例分析
+        </Button>
+        <Button disabled={busy} onClick={() => setSkip(true)}>
+          放弃案例
+        </Button>
+      </div>
+      {skip && (
+        <ConfirmDialog
+          title="确认放弃案例分析？"
+          description="本场案例将记为缺考，之后不能再作答。论文仍需单独开考。"
+          actionLabel="确认缺考"
+          loading={busy}
+          onCancel={() => setSkip(false)}
+          onConfirm={() =>
+            void send({ action: 'skipCases', attempt: s.id, confirmed: true })
+          }
+        />
+      )}
+    </section>
+  )
+}
+function BreakPage({ active: s, data }: Props) {
+  return (
+    <section className="c-panel p-study__stack">
+      <h2>
+        案例分析 ·{' '}
+        {s.caseAbsent ? '缺考' : s.caseTimeout ? '到时收卷' : '已交卷'}
+      </h2>
+      {!!s.unselected?.length && (
+        <p>未选题 {s.unselected.join('、')}，不计入错题</p>
+      )}
+      {!!s.vacant && <p>少选 {s.vacant} 题，对应分值空缺</p>}
+      {!!s.missing?.length && <p>未答小问 {s.missing.join('、')}</p>}
+      <p>
+        可先休息。论文单独计时 {data.simulation!.rules.essay}{' '}
+        分钟，整场结束后开放解析。
+      </p>
+    </section>
+  )
+}
+function ActiveCard({
+  active: s,
+  data,
+  busy,
+  send,
+  saved,
+}: Props & { saved: MockDraft }) {
+  const [confirm, setConfirm] = useState(false)
+  const {
+    value: card,
+    setValue,
+    dirty,
+    raw,
+    clear,
+  } = useStudyDraft(s.id + '-' + s.phase, saved)
+  const save = () => send({ action: 'saveMock', attempt: s.id, card })
+  const status = useTimedSave(dirty, busy, raw, save)
+  const earliest = useDeadline(s.earliest, data.serverNow ?? 0)
+  const warning = selectionWarning(card, data.simulation!.rules.format)
+  const ready = !busy && !warning && earliest <= 0
+  useConfirmShortcut(ready && !confirm, () => setConfirm(true))
+  const missing = blanks(card)
+  const flagged = card.flags.flatMap((v, i) => (v ? [i + 1] : []))
+  const edit = (patch: Partial<MockDraft>) =>
+    setValue((v) => ({ ...v, ...patch }))
+  const item = s.items![card.cursor - 1]
+  async function hand() {
+    const next = await send({
+      action: s.phase === 'knowledge' ? 'handKnowledge' : 'handCases',
+      attempt: s.id,
+      confirmed: true,
+      card,
+    })
+    if (next) clear()
+    else setConfirm(false)
+  }
+  return (
+    <section className="c-panel p-study__stack">
+      {s.phase === 'case' && (
+        <CasePicks
+          card={card}
+          edit={edit}
+          format={data.simulation!.rules.format}
+        />
+      )}
+      <MockQuestion card={card} edit={edit} item={item} />
+      <NavigationCard card={card} edit={edit} />
+      <p>
+        {missing.length ? '未答 ' + missing.length + ' 项' : '已选题均已作答'} ·{' '}
+        {flagged.length} 题标记回看
+      </p>
+      <div className="p-study__actions">
+        <span role="status">{status}</span>
+        <Button disabled={!dirty} loading={busy} onClick={() => void save()}>
+          保存答题卡
+        </Button>
+        <Button
+          disabled={!ready}
+          variant="primary"
+          onClick={() => setConfirm(true)}
+        >
+          交{names[s.phase]}
+        </Button>
+      </div>
+      {earliest > 0 && (
+        <small>还需 {Math.ceil(earliest / 60)} 分钟可交卷</small>
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={'提交' + names[s.phase] + '？'}
+          danger={false}
+          loading={busy}
+          actionLabel="确认交卷"
+          description={
+            (card.picks ? '计分题 ' + card.picks.join('、') + '。' : '') +
+            (missing.length ? '未答 ' + missing.join('、') + '。' : '') +
+            (flagged.length ? '标记回看 ' + flagged.join('、') + '。' : '') +
+            '交卷后不能再改答。'
+          }
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => void hand()}
+        />
+      )}
+    </section>
+  )
+}
