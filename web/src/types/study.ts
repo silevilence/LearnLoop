@@ -18,6 +18,7 @@ export interface Question {
   options: string[]
 }
 export interface Solved extends Question {
+  nextBlank?: string
   source?: string
   location?: string
   answer: number

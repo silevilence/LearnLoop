@@ -23,6 +23,7 @@ type Lesson struct {
 	Questions []Question `json:"questions,omitempty"`
 }
 type Question struct {
+	NextBlank   string    `json:"nextBlank,omitempty"`
 	Material    string    `json:"material,omitempty"`
 	Family      string    `json:"family,omitempty"`
 	Source      string    `json:"source,omitempty"`

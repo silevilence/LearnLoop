@@ -78,6 +78,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k16-1", 2, 4, "0 万元", "第 4 年末"},
 		{"k17-1", 1, 3, "4 分钟", "4 分钟"},
 		{"k17-1", 2, 3, "3 分钟", "3 分钟"},
+		{"k18-1", 1, 3, "DNS", "address"},
+		{"k18-1", 4, 3, "latency", "时间延迟"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {

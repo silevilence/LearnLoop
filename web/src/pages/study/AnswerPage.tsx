@@ -145,6 +145,11 @@ function AnswerResult({
   ...actions
 }: StudyActions & { answer: Answer }) {
   const q = a.question
+  const [, setParams] = useSearchParams()
+  async function nextBlank(lesson: string) {
+    const next = await actions.send({ action: 'open', lesson })
+    if (next?.open) setParams({ answer: next.open.id })
+  }
   const lesson = actions.data.lessons.find((l) => l.id === a.lesson)
   return (
     <section className="c-panel p-study__stack">
@@ -191,6 +196,19 @@ function AnswerResult({
         </p>
       )}
       <Revisit answer={a} {...actions} />
+      {q.nextBlank &&
+        !actions.data.history.some(
+          (item) =>
+            item.lesson === q.nextBlank &&
+            item.question.material === q.material,
+        ) && (
+          <Button
+            disabled={actions.busy || !!actions.data.open}
+            onClick={() => void nextBlank(q.nextBlank!)}
+          >
+            继续同一材料的下一空
+          </Button>
+        )}
       {lesson?.lab && (
         <details className="p-study__stack">
           <summary>回到实验 · {lesson.title}</summary>

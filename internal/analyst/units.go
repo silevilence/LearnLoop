@@ -23,6 +23,7 @@ type unit struct {
 	Options               []alternative
 	Questions             []probe
 	Material              string
+	NextBlank             string
 }
 
 func Lessons() ([]course.Lesson, error) {
@@ -45,6 +46,8 @@ func Lessons() ([]course.Lesson, error) {
 		creditsUnit(),
 		paybackUnit(),
 		expectationUnit(),
+		englishUnit(),
+		databaseEnglishUnit(),
 	}
 	lessons := make([]course.Lesson, 0, len(units))
 	for _, u := range units {
@@ -75,7 +78,11 @@ func (u unit) lesson(scope Scope) (course.Lesson, error) {
 		if p.Correct < 0 || p.Correct >= len(u.Options) {
 			return l, course.ContentIssue("答案越界")
 		}
-		q := course.Question{ID: ids[j], Material: u.Material, Prompt: p.Prompt, Source: l.Source, Location: "lab", Explanation: p.Why, Hint: u.Hint, Correction: j == 2}
+		q := course.Question{ID: ids[j], Prompt: p.Prompt, Source: l.Source, Location: "lab", Explanation: p.Why, Hint: u.Hint, Correction: j == 2}
+		if j == 1 {
+			q.Material = u.Material
+			q.NextBlank = u.NextBlank
+		}
 		for k := range u.Options {
 			index := (k + j*3 + len([]rune(u.Title))) % len(u.Options)
 			opt := u.Options[index]

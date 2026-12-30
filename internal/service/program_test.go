@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -68,4 +69,20 @@ func TestProgramExperimentCanResumeWithoutScoring(t *testing.T) {
 	require.NotNil(t, v.Open)
 	require.Empty(t, v.Open.Hint)
 	require.Equal(t, v.Open, tr.do(StudyCommand{}).Open)
+}
+
+func TestProgramReadingGradesBlanksSeparately(t *testing.T) {
+	tr := newTrial(t)
+	tr.do(StudyCommand{Action: "prepare"})
+	first := tr.do(StudyCommand{Action: "open", Lesson: "k18-1"}).Open
+	require.NotEmpty(t, first.Material)
+	result := tr.submit(slices.Index(first.Options, "DNS"))
+	require.True(t, result.Correct)
+	second := tr.do(StudyCommand{Action: "open", Lesson: "k18-2"}).Open
+	require.Equal(t, first.Material, second.Material)
+	answer := tr.submit(slices.Index(second.Options, "index"))
+	require.False(t, answer.Correct)
+	require.Contains(t, answer.Question.Explanation, "第二句")
+	require.Len(t, tr.state.History, 2)
+	require.NotEqual(t, result.Lesson, answer.Lesson)
 }
