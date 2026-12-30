@@ -1,22 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { ToastProvider } from '../../components/ui/Toast'
-import { StudyPage } from './StudyPage'
+import { screen, fireEvent } from '@testing-library/react'
+import { renderStudyRoute as show } from '../../test/renderStudyPage'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
-function show() {
-  render(
-    <MemoryRouter initialEntries={['/tasks/t/study']}>
-      <ToastProvider>
-        <Routes>
-          <Route path="/tasks/:taskId/study" element={<StudyPage />} />
-        </Routes>
-      </ToastProvider>
-    </MemoryRouter>,
-  )
-}
 it('选课后可打开目标并保留已学与待练两个状态', async () => {
   const data = {
     taskId: 't',
