@@ -251,3 +251,20 @@ func TestStudyMixedModels(t *testing.T) {
 		tr.submit(0)
 	}
 }
+
+func TestStudyDataFlow(t *testing.T) {
+	tr := newTrial(t)
+	first := tr.do(StudyCommand{Action: "open", Lesson: "dfd"}).Open
+	if first.DFD == nil || first.DFD.Blank != "out" || len(first.Params) != 0 {
+		t.Fatal("wrong data flow")
+	}
+	a := tr.submit(0)
+	if a.Correct || a.Question.Focus[a.Choice] != "out" || a.Question.DFD == nil {
+		t.Fatal("no reference to source sentence")
+	}
+	tr.advance(1)
+	next := tr.do(StudyCommand{Action: "review", Lesson: "dfd"}).Open
+	if next.DFD == nil || next.DFD.Process == first.DFD.Process || next.DFD.Blank != "in" {
+		t.Fatal("missing alternate diagram")
+	}
+}

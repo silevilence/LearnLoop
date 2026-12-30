@@ -19,19 +19,20 @@ type Lesson struct {
 	Questions []Question `json:"questions,omitempty"`
 }
 type Question struct {
-	Correction  bool     `json:"correction,omitempty"`
-	ID          string   `json:"id"`
-	Prompt      string   `json:"prompt"`
-	Params      []int    `json:"params,omitempty"`
-	Options     []string `json:"options"`
-	Answer      int      `json:"answer"`
-	Hint        string   `json:"hint"`
-	Feedback    []string `json:"feedback"`
-	Explanation string   `json:"explanation"`
-	Focus       []string `json:"focus"`
+	DFD         *DataFlow `json:"dfd,omitempty"`
+	Correction  bool      `json:"correction,omitempty"`
+	ID          string    `json:"id"`
+	Prompt      string    `json:"prompt"`
+	Params      []int     `json:"params,omitempty"`
+	Options     []string  `json:"options"`
+	Answer      int       `json:"answer"`
+	Hint        string    `json:"hint"`
+	Feedback    []string  `json:"feedback"`
+	Explanation string    `json:"explanation"`
+	Focus       []string  `json:"focus"`
 }
 
-func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson(), treeLesson()} }
+func Analyst() []Lesson { return []Lesson{flowLesson(), routeLesson(), treeLesson(), dataFlowLesson()} }
 func Validate(l Lesson) error {
 	if l.ID == "" || l.Title == "" || l.Version < 1 || l.Source == "" || len(l.Questions) == 0 {
 		return fmt.Errorf("课程信息不完整")
@@ -42,6 +43,12 @@ func Validate(l Lesson) error {
 			return fmt.Errorf("题目 %s 的编号、选项或解析有误", q.ID)
 		}
 		seen[q.ID] = true
+		if l.Kind == "dfd" {
+			d := q.DFD
+			if d == nil || d.Process == "" || d.From == "" || d.To == "" || d.Input == "" || d.Output == "" || d.Blank != "in" && d.Blank != "out" || d.Blank == "in" && q.Options[q.Answer] != d.Input || d.Blank == "out" && q.Options[q.Answer] != d.Output {
+				return fmt.Errorf("题目 %s 的数据流与原文不符", q.ID)
+			}
+		}
 		choices := map[string]bool{}
 		for i, opt := range q.Options {
 			opt = strings.TrimSpace(opt)

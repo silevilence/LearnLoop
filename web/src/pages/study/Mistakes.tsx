@@ -104,7 +104,7 @@ export function Revisit({
   return (
     <>
       <div className="p-study__actions">
-        {q.params && (
+        {(q.params || q.dfd) && (
           <Button onClick={() => setLab(!lab)}>
             {lab ? '收起实验' : '回到原图'}
           </Button>
@@ -122,7 +122,7 @@ export function Revisit({
           返回错题本
         </Link>
       </div>
-      {lab && q.params && (
+      {lab && (q.params || q.dfd) && (
         <Experiment kind={a.kind} question={q} focus={q.focus[a.choice]} />
       )}
       <label>

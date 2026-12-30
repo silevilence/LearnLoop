@@ -1,5 +1,14 @@
 import { request } from './request'
+export interface FlowContext {
+  from: string
+  process: string
+  to: string
+  input: string
+  output: string
+  blank: 'in' | 'out'
+}
 export interface Question {
+  dfd?: FlowContext
   repeat?: boolean
   id: string
   params?: number[]

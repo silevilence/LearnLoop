@@ -10,15 +10,16 @@ import (
 
 // OpenQuestion intentionally excludes the solution, feedback and answer key.
 type OpenQuestion struct {
-	Repeat  bool     `json:"repeat"`
-	ID      string   `json:"id"`
-	Lesson  string   `json:"lesson"`
-	Mode    string   `json:"mode"`
-	Kind    string   `json:"kind"`
-	Prompt  string   `json:"prompt"`
-	Params  []int    `json:"params,omitempty"`
-	Options []string `json:"options"`
-	Hint    string   `json:"hint,omitempty"`
+	DFD     *course.DataFlow `json:"dfd,omitempty"`
+	Repeat  bool             `json:"repeat"`
+	ID      string           `json:"id"`
+	Lesson  string           `json:"lesson"`
+	Mode    string           `json:"mode"`
+	Kind    string           `json:"kind"`
+	Prompt  string           `json:"prompt"`
+	Params  []int            `json:"params,omitempty"`
+	Options []string         `json:"options"`
+	Hint    string           `json:"hint,omitempty"`
 }
 
 func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
@@ -28,6 +29,7 @@ func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
 	q := a.Question
 	v := &OpenQuestion{ID: a.ID, Lesson: a.Lesson, Kind: a.Kind, Mode: a.Mode, Prompt: q.Prompt, Params: q.Params, Options: q.Options}
 	v.Repeat = a.Repeat
+	v.DFD = q.DFD
 	if a.Hinted {
 		v.Hint = q.Hint
 	}
