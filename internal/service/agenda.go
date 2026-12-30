@@ -9,6 +9,8 @@ import (
 )
 
 type Step struct {
+	Item    string `json:"item,omitempty"`
+	Day     string `json:"day,omitempty"`
 	Kind    string `json:"kind"`
 	Name    string `json:"name"`
 	Minutes int    `json:"minutes"`
@@ -16,6 +18,9 @@ type Step struct {
 	Attempt string `json:"attempt,omitempty"`
 }
 type Agenda struct {
+	Limit        int    `json:"limit"`
+	Long         []Step `json:"long,omitempty"`
+	Week         []Step `json:"week,omitempty"`
 	Rest         bool   `json:"rest"`
 	Steps        []Step `json:"steps"`
 	Planned      int    `json:"planned"`
@@ -43,6 +48,9 @@ func setGoal(p *model.StudyPlan, g *model.Goal) error {
 		if n < 0 || n > 6 || slices.Contains(g.Weekdays[:i], n) {
 			return ErrInvalidInput
 		}
+	}
+	if g.LongDay != nil && (!inProgram(d) || !slices.Contains(g.Weekdays, *g.LongDay) || g.LongMinutes < max(120, g.Minutes) || g.LongMinutes > 1440) || g.LongDay == nil && g.LongMinutes != 0 {
+		return ErrInvalidInput
 	}
 	if g.ExamDate != "" {
 		if _, err := time.Parse(time.DateOnly, g.ExamDate); err != nil {
@@ -80,13 +88,14 @@ func (a *Agenda) add(s Step, limit int) {
 	a.Steps = append(a.Steps, s)
 	a.Planned += s.Minutes
 }
-func agenda(d *model.StudyData, now time.Time) *Agenda {
+func agenda(d *model.StudyData, now time.Time, history []model.StudyAnswer) *Agenda {
 	g := d.Goal
 	if g == nil {
 		return nil
 	}
 	day := now.Format(time.DateOnly)
-	a := &Agenda{Rest: !slices.Contains(g.Weekdays, int(now.Weekday())), Steps: []Step{}}
+	limit := dayLimit(g, now)
+	a := &Agenda{Rest: limit == 0, Limit: limit, Steps: []Step{}}
 	if d.Budget.Date == day {
 		a.Spent = d.Budget.Spent
 	}
@@ -108,7 +117,7 @@ func agenda(d *model.StudyData, now time.Time) *Agenda {
 	})
 	for _, id := range due {
 		if l := findLesson(d, id); l != nil {
-			a.add(Step{Kind: "review", Name: l.Title, Lesson: id, Minutes: 5}, g.Minutes)
+			a.add(Step{Kind: "review", Name: l.Title, Lesson: id, Minutes: 5}, limit)
 		}
 	}
 	hasCase := false
@@ -117,11 +126,11 @@ func agenda(d *model.StudyData, now time.Time) *Agenda {
 			hasCase = true
 		}
 		if w.Submitted == "" && w.Focus != "" {
-			a.add(Step{Kind: "rewrite", Name: w.Title, Attempt: w.ID, Minutes: 5}, g.Minutes)
+			a.add(Step{Kind: "rewrite", Name: w.Title, Attempt: w.ID, Minutes: 5}, limit)
 		}
 	}
 	if inProgram(d) {
-		programAgenda(d, a, day)
+		programAgenda(d, a, now, history)
 		return a
 	}
 	addCase := func() {

@@ -166,7 +166,7 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 			return nil, err
 		}
 		item := recommend(p, titles[p.TaskID], day)
-		if a := agenda(&p.Data, now); a != nil && item.Mode != "resume" && item.Mode != "exam" {
+		if a := agenda(&p.Data, now, p.History); a != nil && item.Mode != "resume" && item.Mode != "exam" {
 			if len(a.Steps) == 0 {
 				continue
 			}

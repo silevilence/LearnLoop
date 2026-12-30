@@ -7,6 +7,7 @@ type Observation struct {
 }
 
 type Writing struct {
+	Minutes    int           `json:"minutes,omitempty"`
 	Part       int           `json:"part,omitempty"`
 	Trace      []Observation `json:"trace,omitempty"`
 	Guided     bool          `json:"guided,omitempty"`

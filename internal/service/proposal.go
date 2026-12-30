@@ -53,13 +53,13 @@ func budgetRemaining(d model.StudyData, day string) int {
 		return 1440
 	}
 	at, err := time.Parse(time.DateOnly, day)
-	if err != nil || !slices.Contains(d.Goal.Weekdays, int(at.Weekday())) {
+	if err != nil {
 		return 0
 	}
 	if d.Budget.Date == day {
-		return max(0, d.Goal.Minutes-d.Budget.Spent)
+		return max(0, dayLimit(d.Goal, at)-d.Budget.Spent)
 	}
-	return d.Goal.Minutes
+	return dayLimit(d.Goal, at)
 }
 
 func rankObjective(d model.StudyData, id, day string, e experience) (rankedItem, bool) {
@@ -122,7 +122,12 @@ func rankOptions(d model.StudyData, hs []model.StudyAnswer, v *DailyView) []rank
 		}
 	}
 	for _, opt := range v.Subjects {
-		choices = append(choices, rankSubject(d, opt))
+		n := rankSubject(d, opt)
+		if opt.Kind == analyst.Essay && n.Attempt == "" && budgetRemaining(d, v.Day) >= n.Minutes {
+			n.rank = 2
+			n.priority = true
+		}
+		choices = append(choices, n)
 	}
 	slices.SortStableFunc(choices, func(a, b rankedItem) int {
 		if a.rank != b.rank {

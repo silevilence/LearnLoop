@@ -45,6 +45,7 @@ func startWriting(d *model.StudyData, c StudyCommand, now time.Time) error {
 			return ErrInvalidInput
 		}
 		w.Title = "限时全文"
+		w.Minutes = c.Minutes
 		w.Deadline = now.Add(time.Duration(c.Minutes) * time.Minute).UnixMilli()
 		w.Items = []model.WrittenItem{{Prompt: "写出标题、摘要与正文。", Points: points}}
 	default:
@@ -89,6 +90,9 @@ func expireWritings(p *model.StudyPlan, now time.Time) bool {
 		}
 		changed = true
 		w.Submitted = time.UnixMilli(w.Deadline).In(now.Location()).Format(time.DateOnly)
+		if inProgram(&p.Data) && p.Data.Budget.Date <= w.Submitted {
+			spend(&p.Data, w.Submitted, writingMinutes(*w))
+		}
 		for _, item := range w.Items {
 			if strings.TrimSpace(item.Text) != "" {
 				p.CheckIn = &model.CheckIn{ID: w.ID, TaskID: p.TaskID, CheckInDate: w.Submitted, Source: model.CheckInSourcePractice}

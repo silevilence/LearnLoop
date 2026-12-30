@@ -74,7 +74,9 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 			}
 			if c.Action == "handIn" {
 				w.Submitted = now.Format(time.DateOnly)
-				if w.Focus != "" {
+				if inProgram(d) {
+					spend(d, w.Submitted, writingMinutes(*w))
+				} else if w.Focus != "" {
 					spend(d, w.Submitted, 5)
 				} else if w.Part > 0 {
 					spend(d, w.Submitted, 5)

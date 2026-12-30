@@ -80,12 +80,16 @@ export interface Writing {
   items: { prompt: string; text: string; points?: RubricPoint[] }[]
 }
 export interface Goal {
+  longDay?: number
+  longMinutes?: number
   examDate: string
   weekdays: number[]
   minutes: number
   priority: string
 }
 export interface Step {
+  item?: string
+  day?: string
   kind: 'learn' | 'practice' | 'review' | 'case' | 'rewrite' | 'topic'
   lesson?: string
   name: string
@@ -130,6 +134,9 @@ export interface Study {
   preview?: BankRow[]
   goal?: Goal
   agenda?: {
+    limit?: number
+    long?: Step[]
+    week?: Step[]
     rest: boolean
     steps: Step[]
     spent: number
@@ -206,6 +213,7 @@ export interface LibraryEntry {
   replaces?: string
 }
 export type Command =
+  | { action: 'openStep'; item: string }
   | { action: 'dailyStart' }
   | { action: 'dailyOpen'; attempt: string; item: string }
   | { action: 'dailyAppend' | 'dailyRefresh'; attempt: string }

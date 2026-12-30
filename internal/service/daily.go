@@ -68,25 +68,7 @@ func dayEligibility(p model.StudyPlan, history []model.StudyAnswer, v StudyView)
 			view.Eligible = append(view.Eligible, n.ID)
 		}
 	}
-	// Eligibility is confined to this task's submitted work and notes.
-	for _, t := range v.Topics {
-		if t.Kind == analyst.Case {
-			for i := range t.Work.Items {
-				part := i + 1
-				if !knowsAll(known, partNeeds(t, i)) {
-					continue
-				}
-				done, draft := subjectProgress(d.Writings, t.ID, t.Kind, part)
-				if !done {
-					view.Subjects = append(view.Subjects, SubjectOption{Kind: t.Kind, Topic: t.ID, Part: part, Name: t.Title, Attempt: draft})
-				}
-			}
-			continue
-		}
-		if opt, ok := essayStage(d, history, t, known); ok {
-			view.Subjects = append(view.Subjects, opt)
-		}
-	}
+	view.Subjects = subjectOptions(d, history, v.Topics, known)
 	view.Limit = d.Program.DailyLimit
 	if view.Limit == 0 {
 		view.Limit = defaultDailyLimit
@@ -162,4 +144,27 @@ func essayStage(d model.StudyData, history []model.StudyAnswer, t analyst.Topic,
 	}
 	_, draft := subjectProgress(d.Writings, t.ID, kind, 0)
 	return SubjectOption{Kind: kind, Topic: t.ID, Name: t.Title, Attempt: draft}, true
+}
+func subjectOptions(d model.StudyData, history []model.StudyAnswer, topics []analyst.Topic, known map[string]bool) []SubjectOption {
+	opts := []SubjectOption{}
+	// Eligibility is confined to this task's submitted work and notes.
+	for _, t := range topics {
+		if t.Kind == analyst.Case {
+			for i := range t.Work.Items {
+				part := i + 1
+				if !knowsAll(known, partNeeds(t, i)) {
+					continue
+				}
+				done, draft := subjectProgress(d.Writings, t.ID, t.Kind, part)
+				if !done {
+					opts = append(opts, SubjectOption{Kind: t.Kind, Topic: t.ID, Part: part, Name: t.Title, Attempt: draft})
+				}
+			}
+			continue
+		}
+		if opt, ok := essayStage(d, history, t, known); ok {
+			opts = append(opts, opt)
+		}
+	}
+	return opts
 }

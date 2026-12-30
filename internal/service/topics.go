@@ -40,6 +40,7 @@ func startTopic(d *model.StudyData, c StudyCommand, now time.Time) error {
 					return ErrInvalidInput
 				}
 				w = analyst.Manuscript(w, false)
+				w.Minutes = c.Minutes
 				w.Deadline = now.Add(time.Duration(c.Minutes) * time.Minute).UnixMilli()
 			default:
 				return ErrInvalidInput

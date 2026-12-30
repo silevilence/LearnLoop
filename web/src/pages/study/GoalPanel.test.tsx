@@ -45,3 +45,42 @@ it('显示预算与顺延项，能将案例提前并选择短测考点', () => {
   fireEvent.click(screen.getByText('开始短测'))
   expect(send).toHaveBeenCalledWith({ action: 'diagnose', lesson: 'flow' })
 })
+
+it('全文待安排并可指定长学习日', () => {
+  const send = vi.fn()
+  const data = sampleStudy({
+    daily: { day: '2026-12-30', subjects: [], eligible: [] },
+    goal: { weekdays: [1, 2], minutes: 20, priority: '', examDate: '' },
+    agenda: {
+      steps: [],
+      planned: 0,
+      spent: 20,
+      rest: false,
+      deferred: 1,
+      extraMinutes: 120,
+      long: [{ kind: 'topic', lesson: 'E2-a', name: '取舍', minutes: 120 }],
+    },
+  })
+  render(
+    <MemoryRouter>
+      <GoalPanel data={data} send={send} busy={false} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/待安排.*连续 120 分钟/)).toBeVisible()
+  fireEvent.click(screen.getByText(/调整计划与优先项/))
+  fireEvent.change(screen.getByLabelText('长学习日'), {
+    target: { value: '2' },
+  })
+  fireEvent.click(screen.getByText('保存计划'))
+  expect(send).toHaveBeenCalledWith(
+    {
+      action: 'setGoal',
+      goal: expect.objectContaining({
+        longDay: 2,
+        longMinutes: 120,
+        minutes: 20,
+      }),
+    },
+    expect.any(String),
+  )
+})

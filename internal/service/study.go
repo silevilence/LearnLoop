@@ -124,7 +124,7 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		v.Available = append(v.Available, l.Title)
 	}
 	v.Goal = d.Goal
-	v.Agenda = agenda(&d, now)
+	v.Agenda = agenda(&d, now, append(p.NewAnswers, p.History...))
 	if v.Agenda == nil {
 		if item := recommend(p, task.Title, v.Today); item.Mode == "learn" {
 			v.NextLesson = item.Lesson
@@ -217,6 +217,8 @@ func additions(d *model.StudyData) []course.Lesson {
 func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	switch c.Action {
+	case "openStep":
+		return agendaSubject(p, c.Item, now)
 	case "dailyRepeat":
 		return voluntaryRepeat(p, c.Lesson, now)
 	case "dailyStart", "dailyOpen", "dailyAppend", "dailyRefresh", "dailyClose":

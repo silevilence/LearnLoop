@@ -215,30 +215,3 @@ func pathStep(n PathItem) Step {
 	}
 	return st
 }
-
-func programAgenda(d *model.StudyData, a *Agenda, day string) {
-	g := d.Goal
-	p := learningPath(d, analyst.PublicScope(), analyst.Topics())
-	nodes := slices.Clone(p.Items)
-	rank := func(n PathItem) int {
-		switch {
-		case n.ID == g.Priority || g.Priority == "case" && n.Kind == "case":
-			return 0
-		case n.ID == p.Next:
-			return 1
-		}
-		return 2
-	}
-	slices.SortStableFunc(nodes, func(a, b PathItem) int { return cmp.Compare(rank(a), rank(b)) })
-	for _, n := range nodes {
-		if isDue(d.Reviews[n.ID], day) || len(n.Missing) > 0 && n.ID != p.Next {
-			continue
-		}
-		if !n.Done {
-			a.add(pathStep(n), g.Minutes)
-		}
-		if n.Kind == "learn" && n.Done && !d.Progress[n.ID].Practiced && (d.Open == nil || d.Open.Lesson != n.ID) {
-			a.add(Step{Kind: "practice", Name: n.Name, Lesson: n.ID, Minutes: 5}, g.Minutes)
-		}
-	}
-}
