@@ -1,3 +1,4 @@
+import { answerOutcome } from '../../utils/answerLabels'
 import { useLayoutEffect } from 'react'
 import { CourseHeader, CourseResources } from './CourseHeader'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -163,9 +164,7 @@ function CourseList({ data, busy, send }: StudyActions) {
           {data.history.map((a) => (
             <p key={a.id}>
               <Link className="p-study__link" to={'?answer=' + a.id}>
-                {a.date} ·{' '}
-                {a.choice < 0 ? '未作答' : a.correct ? '答对' : '答错'} ·{' '}
-                {a.question.prompt}
+                {a.date} · {answerOutcome(a)} · {a.question.prompt}
               </Link>
             </p>
           ))}

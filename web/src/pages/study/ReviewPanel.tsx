@@ -1,14 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import type { Answer } from '../../types/study'
+import { answerMode, answerOutcome } from '../../utils/answerLabels'
 import { Button } from '../../components/ui/Button'
 import type { StudyActions } from './useStudy'
-
-function modeName(a: Answer) {
-  if (a.hinted) return '看过提示'
-  if (a.mode === 'review') return '跨天复测'
-  if (a.mode === 'correction') return '订正'
-  return a.mode === 'first' ? '独立首答' : '加练'
-}
 
 export function ReviewPanel({ data, busy, send }: StudyActions) {
   const [params, setParams] = useSearchParams()
@@ -75,7 +68,7 @@ export function ReviewPanel({ data, busy, send }: StudyActions) {
             .map((a) => (
               <p key={a.id}>
                 <Link className="p-study__link" to={'?answer=' + a.id}>
-                  {a.date} · {modeName(a)} · {a.correct ? '答对' : '答错'} ·{' '}
+                  {a.date} · {answerMode(a)} · {answerOutcome(a)} ·{' '}
                   {a.question.prompt}
                 </Link>
               </p>

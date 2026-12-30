@@ -181,3 +181,25 @@ it('未交题阻止开新卷，可先回到原题', async () => {
   expect(screen.getByText('哪一个？')).toBeVisible()
   expect(save).not.toHaveBeenCalled()
 })
+it('模拟卷留空在考点记录和原卷里都显示未作答，不归为加练或答错', async () => {
+  const blank = { ...sampleAnswer, mode: 'exam', choice: -1, correct: false }
+  renderStudyPage(
+    sampleStudy({
+      history: [blank],
+      reviews: {
+        flow: { due: '2026-12-31', last: 'a', streak: 0, needsVariant: false },
+      },
+    }),
+  )
+  fireEvent.click(await screen.findByText(/起步 · 仍需练习/))
+  fireEvent.click(
+    screen.getByRole('link', { name: /模拟卷 · 未作答 · 哪个正确/ }),
+  )
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('未作答')
+  expect(screen.getByText(/模拟卷 · 第 1 版/)).toBeVisible()
+  expect(
+    screen.queryByText(/独立作答|再想一想|做一道订正题/),
+  ).not.toBeInTheDocument()
+  expect(screen.getByText(/你的答案 未作答 · 正确答案 甲/)).toBeVisible()
+  expect(screen.getByText('直接练习')).toBeEnabled()
+})

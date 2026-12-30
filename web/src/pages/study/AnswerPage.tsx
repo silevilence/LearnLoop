@@ -1,3 +1,4 @@
+import { answerMode } from '../../utils/answerLabels'
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -146,15 +147,9 @@ function AnswerResult({
   return (
     <section className="c-panel p-study__stack">
       <small>
-        {a.date} ·{' '}
-        {a.mode === 'correction'
-          ? '订正练习'
-          : a.hinted
-            ? '辅助练习'
-            : '独立作答'}{' '}
-        · {a.mode === 'review' ? '跨天复测 · ' : ''}第 {a.version} 版
+        {a.date} · {answerMode(a)} · 第 {a.version} 版
       </small>
-      <h1>{a.correct ? '答对了' : '再想一想'}</h1>
+      <h1>{a.choice < 0 ? '未作答' : a.correct ? '答对了' : '再想一想'}</h1>
       <h2>{q.prompt}</h2>
       <Diagram kind={a.kind} question={q} focus={q.focus?.[a.choice]} />
       <p>

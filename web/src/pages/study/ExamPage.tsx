@@ -1,3 +1,4 @@
+import { answerOutcome } from '../../utils/answerLabels'
 import { useState } from 'react'
 import { useConfirmShortcut } from '../../hooks/useConfirmShortcut'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -296,8 +297,7 @@ function Report({ data, result: r }: StudyActions & { result: ExamResult }) {
                 key={id}
                 to={'?answer=' + id + '&fromExam=' + r.id}
               >
-                {i + 1}. {a.choice < 0 ? '未作答' : a.correct ? '答对' : '答错'}{' '}
-                · {a.question.prompt}
+                {i + 1}. {answerOutcome(a)} · {a.question.prompt}
               </Link>
             )
           )
