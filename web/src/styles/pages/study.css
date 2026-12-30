@@ -317,3 +317,10 @@
   font-weight: 600;
   color: var(--color-danger);
 }
+
+.p-study__form {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}

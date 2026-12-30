@@ -21,6 +21,18 @@ it('建课可增删题目，核对后才提交', () => {
   expect(screen.getAllByLabelText('题干')).toHaveLength(2)
   fireEvent.click(screen.getAllByText('移除此题')[1])
   expect(screen.getByText('发布课程')).toBeDisabled()
+  for (const [label, value] of [
+    ['学习目标', '会比较'],
+    ['正文', '看路线长度'],
+    ['题干', '最短是哪条？'],
+    ['选项 1', '一公里'],
+    ['选项 2', '两公里'],
+    ['正确答案', '0'],
+    ['提示', '加法'],
+    ['解析', '一更短'],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  }
   fireEvent.click(screen.getByLabelText(/已核对/))
   fireEvent.click(screen.getByText('发布课程'))
   expect(send).toHaveBeenCalledWith(
@@ -88,4 +100,31 @@ it('只发送选定摘录，生成后可编辑，修改会取消发布确认', a
   })
   expect(screen.getByText('发布课程')).toBeDisabled()
   vi.unstubAllGlobals()
+})
+
+it('删除已填内容可取消，错误显示在表单内，发送时锁定表单', () => {
+  const send = vi.fn()
+  const page = (busy: boolean) => (
+    <MemoryRouter>
+      <AuthorPage data={sampleStudy()} send={send} busy={busy} />
+    </MemoryRouter>
+  )
+  const { rerender } = render(page(false))
+  fireEvent.click(screen.getByLabelText(/已核对/))
+  fireEvent.click(screen.getByText('发布课程'))
+  expect(screen.getByRole('alert')).toHaveTextContent('请填写')
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText('添加选项'))
+  fireEvent.change(screen.getByLabelText('选项 3'), {
+    target: { value: '不删' },
+  })
+  fireEvent.click(screen.getByText('移除末项'))
+  fireEvent.click(screen.getByText('取消'))
+  expect(screen.getByLabelText('选项 3')).toHaveValue('不删')
+  fireEvent.click(screen.getByText('再加一道变式题'))
+  fireEvent.click(screen.getAllByText('移除此题')[0])
+  fireEvent.click(screen.getByText('确认移除'))
+  expect(screen.getAllByLabelText('题干')).toHaveLength(1)
+  rerender(page(true))
+  expect(screen.getByLabelText('课程标题')).toBeDisabled()
 })
