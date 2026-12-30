@@ -50,6 +50,8 @@ func TestSpotlightLabs(t *testing.T) {
 		{"k3-4", 2, 2, "？", "缺少订单号"},
 		{"k4-7", 2, 3, "引用采购单", "分别负责"},
 		{"k4-7", 3, 2, "审批缺失", "授权依据"},
+		{"k5-7", 1, 3, "已取消", "允许取消"},
+		{"k5-7", 3, 2, "直接取消", "禁止直接取消"},
 	} {
 		t.Run(tc.id+"/"+strconv.Itoa(tc.frame), func(t *testing.T) {
 			for _, l := range lessons {
