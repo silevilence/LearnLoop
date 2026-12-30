@@ -12,6 +12,7 @@ import (
 
 // OpenQuestion intentionally excludes the solution, feedback and answer key.
 type OpenQuestion struct {
+	Material   string           `json:"material,omitempty"`
 	Diagnostic bool             `json:"diagnostic,omitempty"`
 	DFD        *course.DataFlow `json:"dfd,omitempty"`
 	Repeat     bool             `json:"repeat"`
@@ -32,6 +33,7 @@ func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
 	q := a.Question
 	v := &OpenQuestion{ID: a.ID, Lesson: a.Lesson, Kind: a.Kind, Mode: a.Mode, Prompt: q.Prompt, Params: q.Params, Options: q.Options}
 	v.Repeat = a.Repeat
+	v.Material = q.Material
 	v.Diagnostic = a.Diagnostic
 	v.DFD = q.DFD
 	if a.Mode == "model" {

@@ -1,16 +1,19 @@
 package model
 
 type Writing struct {
-	Deadline  int64         `json:"deadline,omitempty"`
-	ID        string        `json:"id"`
-	Kind      string        `json:"kind"`
-	Title     string        `json:"title"`
-	Version   int           `json:"version"`
-	Brief     string        `json:"brief"`
-	Items     []WrittenItem `json:"items"`
-	Submitted string        `json:"submitted,omitempty"`
-	Parent    string        `json:"parent,omitempty"`
-	Focus     string        `json:"focus,omitempty"`
+	MaterialID string        `json:"materialId,omitempty"`
+	Target     string        `json:"target,omitempty"`
+	Source     string        `json:"source,omitempty"`
+	Deadline   int64         `json:"deadline,omitempty"`
+	ID         string        `json:"id"`
+	Kind       string        `json:"kind"`
+	Title      string        `json:"title"`
+	Version    int           `json:"version"`
+	Brief      string        `json:"brief"`
+	Items      []WrittenItem `json:"items"`
+	Submitted  string        `json:"submitted,omitempty"`
+	Parent     string        `json:"parent,omitempty"`
+	Focus      string        `json:"focus,omitempty"`
 }
 
 type WrittenItem struct {
@@ -20,6 +23,8 @@ type WrittenItem struct {
 }
 
 type RubricPoint struct {
+	Score     int    `json:"score,omitempty"`
+	Target    string `json:"target,omitempty"`
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Reference string `json:"reference"`

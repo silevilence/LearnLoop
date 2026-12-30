@@ -45,3 +45,51 @@ it('格式错误时不调用导入，编辑后必须重新预览', async () => {
     expect.any(String),
   )
 })
+
+it('确认含评分点的主观题，展示已停用题目的原因', async () => {
+  const row = {
+    kind: 'case',
+    lesson: 'db',
+    title: '数据库',
+    prompt: '流程诊断',
+    max: 5,
+    items: [
+      {
+        prompt: '指出保证',
+        points: [{ name: '原子性', reference: '整体回滚', score: 5 }],
+      },
+    ],
+  }
+  const send = vi.fn().mockResolvedValue({ preview: [row] })
+  const data = {
+    ...sampleStudy(),
+    library: [
+      {
+        id: 'one',
+        lesson: 'db',
+        kind: 'case' as const,
+        title: '旧题',
+        source: '自编',
+        retired: '缺少图表',
+      },
+    ],
+  }
+  render(
+    <MemoryRouter>
+      <ImportPage data={data} send={send} busy={false} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/已停用.*缺少图表/)).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('或粘贴题库 JSON'), {
+    target: { value: JSON.stringify([row]) },
+  })
+  fireEvent.click(screen.getByText('检查并预览'))
+  expect(await screen.findByText(/原子性.*5 分.*整体回滚/)).toBeInTheDocument()
+  await act(async () => {
+    fireEvent.click(screen.getByText('确认导入 1 道合格题'))
+  })
+  expect(send).toHaveBeenLastCalledWith(
+    { action: 'importBank', bank: [row], confirmed: true },
+    expect.any(String),
+  )
+})

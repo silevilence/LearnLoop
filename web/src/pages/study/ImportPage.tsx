@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { BankRow } from '../../types/study'
 import { Button } from '../../components/ui/Button'
+import { PrivateLibrary, BankContent } from './PrivateLibrary'
 import type { StudyActions } from './useStudy'
 
 const sample = [
@@ -75,11 +76,22 @@ export function ImportPage({ data, send, busy }: StudyActions) {
     if (
       preview &&
       (await send(
-        { action: 'importBank', bank: preview.bank },
+        {
+          action: 'importBank',
+          bank: preview.bank,
+          ...(preview.rows.some(
+            (q) => q.kind === 'case' || q.kind === 'essay' || q.replaces,
+          )
+            ? { confirmed: true }
+            : {}),
+        },
         '已添加 ' + count + ' 道题，原有答卷保持不变',
       ))
-    )
-      setParams({})
+    ) {
+      setPreview(undefined)
+      edit('')
+      setParams({ bank: '1' })
+    }
   }
   return (
     <>
@@ -100,8 +112,52 @@ export function ImportPage({ data, send, busy }: StudyActions) {
             可填 body（正文）、lab（实验）或 image（插图）。
           </p>
           <pre>{JSON.stringify(sample, null, 2)}</pre>
+          {data.course === 'analyst' && (
+            <>
+              <p>
+                案例用 case，论文用 essay。material 可填共用材料，figure
+                可粘贴文本图表。引用图表时填写
+                requiresFigure。每个评分点都要写参考依据和分值。
+              </p>
+              <pre>
+                {JSON.stringify(
+                  [
+                    {
+                      kind: 'case',
+                      lesson: 'db',
+                      prompt: '故障分析',
+                      source: '个人练习',
+                      material: '转账过程异常中断',
+                      requiresFigure: true,
+                      figure: '扣款 → 中断 → 入账',
+                      max: 5,
+                      items: [
+                        {
+                          prompt: '指出事务要求',
+                          points: [
+                            {
+                              name: '原子性',
+                              score: 5,
+                              reference: '整体完成或整体回滚',
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  null,
+                  2,
+                )}
+              </pre>
+            </>
+          )}
+          <p>
+            同源变式可填相同的 family。修订请填写 replaces（原题编号）和
+            change（修订理由）。待审题 status 为 draft，复核后改为 reviewed。
+          </p>
         </details>
       </section>
+      <PrivateLibrary data={data} send={send} busy={busy} />
       <section className="c-panel p-study__stack">
         <label>
           选择 JSON 文件（不超过 2 MB）{' '}
@@ -146,13 +202,7 @@ export function ImportPage({ data, send, busy }: StudyActions) {
               <strong>
                 {i + 1}. {q.prompt || '题干缺失'}
               </strong>
-              <p>{q.options?.join(' / ')}</p>
-              <p>
-                正确答案 ·{' '}
-                {(q.answer != null && q.options?.[q.answer]) || '无效答案'}
-              </p>
-              <p>提示 · {q.hint}</p>
-              <p>解析 · {q.explanation}</p>
+              <BankContent row={q} />
               {q.problem && <p role="alert">跳过 · {q.problem}</p>}
             </section>
           ))}

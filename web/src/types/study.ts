@@ -7,6 +7,7 @@ export interface FlowContext {
   blank: 'in' | 'out'
 }
 export interface Question {
+  material?: string
   dfd?: FlowContext
   repeat?: boolean
   id: string
@@ -47,12 +48,17 @@ export interface Progress {
 export type WritingKind = 'case' | 'outline' | 'paragraph' | 'essay'
 export type Mark = 'met' | 'missed' | ''
 export interface RubricPoint {
+  score?: number
+  target?: string
   id: string
   name: string
   reference: string
   mark?: Mark
 }
 export interface Writing {
+  source?: string
+  materialId?: string
+  target?: string
   deadline?: number
   id: string
   kind: WritingKind
@@ -101,6 +107,7 @@ export interface ExamResult {
   essayId: string
 }
 export interface Study {
+  library?: LibraryEntry[]
   nextLesson?: string
   ai?: { host: string; model: string }
   exam?: Exam
@@ -161,14 +168,38 @@ export interface Draft {
   questions: DraftQuestion[]
 }
 export interface BankRow extends DraftQuestion {
+  kind?: 'choice' | 'case' | 'essay'
+  material?: string
+  figure?: string
+  max?: number
+  items?: Writing['items']
+  family?: string
+  replaces?: string
+  change?: string
   lesson: string
   title: string
   problem?: string
 }
+export interface LibraryEntry {
+  id: string
+  kind: 'choice' | 'case' | 'essay'
+  lesson: string
+  title: string
+  source: string
+  family?: string
+  retired?: string
+  replaces?: string
+}
 export type Command =
+  | { action: 'withdrawBank'; attempt: string; note: string }
+  | { action: 'startPrivate'; attempt: string }
   | { action: 'startExam'; minutes: number }
   | { action: 'saveExam' | 'finishExam'; attempt: string; paper: PaperInput }
-  | { action: 'previewBank' | 'importBank'; bank: unknown[] }
+  | {
+      action: 'previewBank' | 'importBank'
+      bank: unknown[]
+      confirmed?: boolean
+    }
   | { action: 'publish'; draft: Draft; confirmed: true }
   | { action: 'setGoal'; goal: Goal | null }
   | { action: 'diagnose' | 'skip'; lesson: string }

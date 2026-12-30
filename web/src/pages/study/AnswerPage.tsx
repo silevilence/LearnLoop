@@ -85,6 +85,7 @@ function AnswerForm({
       </small>
       {q.diagnostic && <small>课前短测 · 独立答对后可跳过讲解</small>}
       <h1>{q.prompt}</h1>
+      {q.material && <p>{q.material}</p>}
       <Diagram kind={q.kind} question={q} />
       <fieldset className="p-study__options">
         <legend>选择一个答案</legend>
@@ -151,6 +152,13 @@ function AnswerResult({
       </small>
       <h1>{a.choice < 0 ? '未作答' : a.correct ? '答对了' : '再想一想'}</h1>
       <h2>{q.prompt}</h2>
+      {q.material && <p>{q.material}</p>}
+      {actions.data.library?.find((e) => e.id === q.id)?.retired && (
+        <p className="p-study__insight">
+          此题已停用，保留作答时的判分。
+          {actions.data.library.find((e) => e.id === q.id)?.retired}
+        </p>
+      )}
       <Diagram kind={a.kind} question={q} focus={q.focus?.[a.choice]} />
       <p>
         你的答案 {q.options[a.choice] ?? '未作答'} · 正确答案{' '}

@@ -94,9 +94,15 @@ export function WritingPage({ id, ...actions }: StudyActions & { id: string }) {
         </Link>
         <h1>{w.title}</h1>
         <small>
-          原创练习 · 第 {w.version} 版 · {status(w)}
+          {w.source || '原创练习'} · 第 {w.version} 版 · {status(w)}
         </small>
         <p>{w.brief}</p>
+        {actions.data.library?.find((e) => e.id === w.materialId)?.retired && (
+          <p className="p-study__insight">
+            原题已停用，保留原答。
+            {actions.data.library.find((e) => e.id === w.materialId)?.retired}
+          </p>
+        )}
         {w.parent && (
           <Link className="p-study__link" to={'?writing=' + w.parent}>
             对照原答
@@ -249,7 +255,10 @@ function MarkPoint({
   }
   return (
     <div className="p-study__coverage">
-      <strong>{point.name}</strong>
+      <strong>
+        {point.name}
+        {point.score ? ' · ' + point.score + ' 分' : ''}
+      </strong>
       <p>{point.reference}</p>
       <div className="p-study__actions">
         <select

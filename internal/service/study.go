@@ -51,6 +51,7 @@ type StudyCommand struct {
 	Params    []int         `json:"params"`
 }
 type StudyView struct {
+	Library    []model.LibraryEntry            `json:"library,omitempty"`
 	NextLesson string                          `json:"nextLesson,omitempty"`
 	AI         *Provider                       `json:"ai,omitempty"`
 	Exam       *ExamView                       `json:"exam,omitempty"`
@@ -92,6 +93,9 @@ func (s *StudyService) studyView(task model.StudyTask, p model.StudyPlan, now ti
 		return v
 	}
 	v.Exams = d.Exams
+	for _, item := range d.Library {
+		v.Library = append(v.Library, item.Entry)
+	}
 	v.AI = s.provider
 	for _, lesson := range d.Lessons {
 		lesson.Questions = nil
@@ -198,7 +202,11 @@ func (s *StudyService) apply(p *model.StudyPlan, c StudyCommand, now time.Time) 
 	case "saveExam", "finishExam":
 		return saveExam(p, c, now)
 	case "importBank":
-		return importBank(d, c.Bank)
+		return importBank(d, c.Bank, c.Confirmed)
+	case "withdrawBank":
+		return withdrawBank(d, c.Attempt, c.Note)
+	case "startPrivate":
+		return startPrivate(d, c.Attempt)
 	case "publish":
 		if c.Draft == nil || !c.Confirmed {
 			return ErrInvalidInput

@@ -22,6 +22,8 @@ type Lesson struct {
 	Questions []Question `json:"questions,omitempty"`
 }
 type Question struct {
+	Material    string    `json:"material,omitempty"`
+	Family      string    `json:"family,omitempty"`
 	Source      string    `json:"source,omitempty"`
 	Location    string    `json:"location,omitempty"`
 	DFD         *DataFlow `json:"dfd,omitempty"`

@@ -72,13 +72,13 @@ func updateReview(d *model.StudyData, a model.StudyAnswer, now time.Time) {
 	default:
 		return
 	}
-	if l := findLesson(d, a.Lesson); r.Due != "" && l != nil {
-		r.NeedsVariant = !slices.ContainsFunc(l.Questions, func(q course.Question) bool { return !correctionOnly(l, q) && allowedVariant(r, q) })
-	}
 	if d.Reviews == nil {
 		d.Reviews = map[string]model.Review{}
 	}
 	d.Reviews[a.Lesson] = r
+	if l := findLesson(d, a.Lesson); r.Due != "" && l != nil {
+		refreshReview(d, l)
+	}
 }
 
 type TodayStudy struct {

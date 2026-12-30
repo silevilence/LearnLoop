@@ -15,6 +15,7 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Library  []LibraryItem
 	Exam     *MockPaper
 	Exams    []ExamResult
 	Goal     *Goal
@@ -27,6 +28,24 @@ type StudyData struct {
 	Lessons  []course.Lesson
 	Progress map[string]LessonProgress
 	Current  string
+}
+
+// LibraryItem lives in one task. The answer and rubric never appear in its index.
+type LibraryItem struct {
+	Entry LibraryEntry
+	Text  *Writing
+	Key   string
+}
+
+type LibraryEntry struct {
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Lesson   string `json:"lesson"`
+	Title    string `json:"title"`
+	Source   string `json:"source"`
+	Family   string `json:"family,omitempty"`
+	Replaces string `json:"replaces,omitempty"`
+	Retired  string `json:"retired,omitempty"`
 }
 
 // Each lesson tests one skill. Changing the wording does not create a new due item.
