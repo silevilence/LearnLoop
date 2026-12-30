@@ -76,6 +76,7 @@ func PublicScope() Scope {
 		{ID: "db", Area: "K3", Ref: "3.3", Goal: "从故障现象识别事务特性", Textbook: "5.3"},
 		{ID: "design", Area: "K11", Ref: "11.3", Goal: "通过接口传参辨认模块耦合", Textbook: "13.3"},
 	}
+	s.Targets = append(s.Targets, publicTargets()...)
 	return s
 }
 
