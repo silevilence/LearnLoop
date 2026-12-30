@@ -55,7 +55,7 @@ it('选课后可打开目标并保留已学与待练两个状态', async () => {
   fireEvent.click(
     await screen.findByRole('button', { name: '选用系统分析师课程' }),
   )
-  fireEvent.click(await screen.findByText('最大流'))
+  fireEvent.click(await screen.findByRole('button', { name: '最大流' }))
   expect(await screen.findByText('试学内容')).toBeVisible()
   fireEvent.click(screen.getByText('标记学完'))
   expect(await screen.findByText('已学 · 待练')).toBeVisible()

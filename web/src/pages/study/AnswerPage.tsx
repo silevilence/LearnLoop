@@ -79,6 +79,7 @@ function AnswerForm({
         · {q.mode === 'review' ? '跨天复测 · ' : ''}
         {q.repeat ? '旧题重练 · ' : ''}单选
       </small>
+      {q.diagnostic && <small>课前短测 · 独立答对后可跳过讲解</small>}
       <h1>{q.prompt}</h1>
       <Diagram kind={q.kind} question={q} />
       <fieldset className="p-study__options">
@@ -171,6 +172,25 @@ function AnswerResult({
         </p>
       )}
       <Revisit answer={a} {...actions} />
+      {a.diagnostic &&
+        a.correct &&
+        !a.hinted &&
+        !actions.data.progress[a.lesson]?.read &&
+        (actions.data.progress[a.lesson]?.skipped ? (
+          <p>已跳过讲解，随时可回到课程。</p>
+        ) : (
+          <Button
+            disabled={actions.busy}
+            onClick={() =>
+              void actions.send(
+                { action: 'skip', lesson: a.lesson },
+                '已跳过本节讲解',
+              )
+            }
+          >
+            跳过本节讲解
+          </Button>
+        ))}
       <div className="p-study__actions">
         <Link to={'?lesson=' + a.lesson} className="c-button">
           回到课程

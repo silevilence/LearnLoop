@@ -101,11 +101,11 @@ func recommend(p model.StudyPlan, title, day string) TodayStudy {
 	if d.Open != nil {
 		item.Mode, item.Attempt, item.Lesson = "resume", d.Open.ID, d.Open.Lesson
 	} else if item.Mode == "" {
-		if d.Current != "" && !d.Progress[d.Current].Read {
+		if d.Current != "" && !d.Progress[d.Current].Read && !d.Progress[d.Current].Skipped {
 			item.Mode, item.Lesson = "learn", d.Current
 		} else {
 			for _, l := range d.Lessons {
-				if !d.Progress[l.ID].Read {
+				if !d.Progress[l.ID].Read && !d.Progress[l.ID].Skipped {
 					item.Mode, item.Lesson = "learn", l.ID
 					break
 				}
@@ -136,14 +136,22 @@ func (s *StudyService) Today(ctx context.Context) ([]TodayStudy, error) {
 			titles[t.ID] = t.Title
 		}
 	}
-	day := s.now().Format(time.DateOnly)
+	now := s.now()
+	day := now.Format(time.DateOnly)
 	for _, p := range plans {
 		item := recommend(p, titles[p.TaskID], day)
+		if a := agenda(&p.Data, now); a != nil && item.Mode != "resume" {
+			if len(a.Steps) == 0 {
+				continue
+			}
+			first := a.Steps[0]
+			item.Mode, item.Lesson, item.Name, item.Attempt = first.Kind, first.Lesson, first.Name, first.Attempt
+		}
 		if item.Mode != "" && item.Title != "" {
 			result = append(result, item)
 		}
 	}
-	rank := map[string]int{"resume": 0, "review": 1, "learn": 2}
+	rank := map[string]int{"resume": 0, "review": 1, "rewrite": 2, "practice": 3, "learn": 4, "case": 5}
 	sort.SliceStable(result, func(i, j int) bool {
 		a, b := result[i], result[j]
 		if a.Mode != b.Mode {

@@ -10,16 +10,17 @@ import (
 
 // OpenQuestion intentionally excludes the solution, feedback and answer key.
 type OpenQuestion struct {
-	DFD     *course.DataFlow `json:"dfd,omitempty"`
-	Repeat  bool             `json:"repeat"`
-	ID      string           `json:"id"`
-	Lesson  string           `json:"lesson"`
-	Mode    string           `json:"mode"`
-	Kind    string           `json:"kind"`
-	Prompt  string           `json:"prompt"`
-	Params  []int            `json:"params,omitempty"`
-	Options []string         `json:"options"`
-	Hint    string           `json:"hint,omitempty"`
+	Diagnostic bool             `json:"diagnostic,omitempty"`
+	DFD        *course.DataFlow `json:"dfd,omitempty"`
+	Repeat     bool             `json:"repeat"`
+	ID         string           `json:"id"`
+	Lesson     string           `json:"lesson"`
+	Mode       string           `json:"mode"`
+	Kind       string           `json:"kind"`
+	Prompt     string           `json:"prompt"`
+	Params     []int            `json:"params,omitempty"`
+	Options    []string         `json:"options"`
+	Hint       string           `json:"hint,omitempty"`
 }
 
 func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
@@ -29,6 +30,7 @@ func publicQuestion(a *model.StudyAnswer) *OpenQuestion {
 	q := a.Question
 	v := &OpenQuestion{ID: a.ID, Lesson: a.Lesson, Kind: a.Kind, Mode: a.Mode, Prompt: q.Prompt, Params: q.Params, Options: q.Options}
 	v.Repeat = a.Repeat
+	v.Diagnostic = a.Diagnostic
 	v.DFD = q.DFD
 	if a.Hinted {
 		v.Hint = q.Hint
@@ -52,7 +54,7 @@ func openAnswer(p *model.StudyPlan, l *course.Lesson, q course.Question, mode st
 func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	d := &p.Data
 	a := d.Open
-	if c.Action == "open" || c.Action == "review" {
+	if c.Action == "open" || c.Action == "review" || c.Action == "diagnose" {
 		lesson := findLesson(d, c.Lesson)
 		if lesson == nil || a != nil || len(lesson.Questions) == 0 {
 			return ErrInvalidInput
@@ -77,6 +79,7 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 		}
 		d.Open = openAnswer(p, lesson, q, mode)
 		d.Open.Repeat = repeat
+		d.Open.Diagnostic = c.Action == "diagnose"
 		d.Current = lesson.ID
 		return nil
 	}
@@ -96,6 +99,12 @@ func practiceQuestion(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 	a.Date = now.Format(time.DateOnly)
 	a.Sequence = p.Revision + 1
 	updateReview(d, *a, now)
+	if !a.Hinted && a.Mode != "model" && a.Mode != "correction" {
+		progress := d.Progress[a.Lesson]
+		progress.Practiced = true
+		d.Progress[a.Lesson] = progress
+	}
+	spend(d, a.Date, 5)
 	p.NewAnswers = append(p.NewAnswers, *a)
 	d.Open = nil
 	return nil

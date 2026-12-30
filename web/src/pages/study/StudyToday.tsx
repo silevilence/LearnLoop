@@ -4,6 +4,10 @@ import { studyApi, type TodayStudy } from '../../api/study'
 import { ErrorBanner } from '../../components/ui/ErrorBanner'
 
 function itemLink(item: TodayStudy) {
+  const base = '/tasks/' + encodeURIComponent(item.taskId) + '/study?'
+  if (item.mode === 'case' || item.mode === 'rewrite')
+    return base + (item.attempt ? 'writing=' + item.attempt : 'train=case')
+  if (item.mode === 'practice') return base + 'agenda=1'
   const query =
     item.mode === 'resume'
       ? { answer: item.attempt ?? '' }
@@ -63,7 +67,13 @@ export function StudyToday() {
               ? '继续未交题'
               : item.mode === 'review'
                 ? '去复测'
-                : '进入课程'}
+                : item.mode === 'rewrite'
+                  ? '继续复练'
+                  : item.mode === 'case'
+                    ? '练习案例'
+                    : item.mode === 'practice'
+                      ? '去练习'
+                      : '进入课程'}
           </Link>
         </div>
       ))}

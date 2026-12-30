@@ -11,6 +11,7 @@ import { RetentionReport } from './RetentionReport'
 import { Coverage } from './Coverage'
 import { WritingPage, WritingList } from './WritingPage'
 import { EssayList } from './EssayList'
+import { GoalPanel } from './GoalPanel'
 import { AnswerPage, PracticeButton, MixedButton } from './AnswerPage'
 
 export function StudyPage() {
@@ -132,6 +133,9 @@ function CourseList({ data, busy, send }: StudyActions) {
         )}
       </section>
       {!!data.lessons.length && (
+        <GoalPanel data={data} busy={busy} send={send} />
+      )}
+      {!!data.lessons.length && (
         <ReviewPanel data={data} busy={busy} send={send} />
       )}
       <RetentionReport data={data} />
@@ -143,7 +147,12 @@ function CourseList({ data, busy, send }: StudyActions) {
         <section className="c-panel p-study__row" key={l.id}>
           <div>
             <small>
-              {l.chapter} · {data.progress[l.id]?.read ? '已学' : '待学'}
+              {l.chapter} ·{' '}
+              {data.progress[l.id]?.read
+                ? '已学'
+                : data.progress[l.id]?.skipped
+                  ? '短测跳过'
+                  : '待学'}
             </small>
             <h2>
               <button

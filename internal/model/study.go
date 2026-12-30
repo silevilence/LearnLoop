@@ -13,6 +13,8 @@ type StudyPlan struct {
 }
 
 type StudyData struct {
+	Goal     *Goal
+	Budget   DayBudget
 	Writings []Writing
 	Reviews  map[string]Review
 	Notes    map[string]string
@@ -33,6 +35,7 @@ type Review struct {
 
 // StudyAnswer freezes both the question and the marking rule at opening time.
 type StudyAnswer struct {
+	Diagnostic bool            `json:"diagnostic,omitempty"`
 	OriginalID string          `json:"originalId,omitempty"`
 	Repeat     bool            `json:"repeat"`
 	ID         string          `gorm:"primaryKey;size:36" json:"id"`
@@ -50,7 +53,9 @@ type StudyAnswer struct {
 }
 
 type LessonProgress struct {
-	Read   bool   `json:"read"`
-	Step   string `json:"step"`
-	Params []int  `json:"params,omitempty"`
+	Skipped   bool   `json:"skipped,omitempty"`
+	Practiced bool   `json:"practiced,omitempty"`
+	Read      bool   `json:"read"`
+	Step      string `json:"step"`
+	Params    []int  `json:"params,omitempty"`
 }

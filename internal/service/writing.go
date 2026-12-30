@@ -74,6 +74,11 @@ func handleWriting(p *model.StudyPlan, c StudyCommand, now time.Time) error {
 			}
 			if c.Action == "handIn" {
 				w.Submitted = now.Format(time.DateOnly)
+				if w.Focus != "" {
+					spend(d, w.Submitted, 5)
+				} else if w.Kind == "case" {
+					spend(d, w.Submitted, 15)
+				}
 				p.CheckIn = &model.CheckIn{ID: w.ID, TaskID: p.TaskID, CheckInDate: w.Submitted, Source: model.CheckInSourcePractice}
 			}
 			return nil

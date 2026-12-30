@@ -34,6 +34,8 @@ export interface Lesson {
   warmup: Solved
 }
 export interface Progress {
+  skipped?: boolean
+  practiced?: boolean
   read: boolean
   step: string
   params?: number[]
@@ -58,7 +60,29 @@ export interface Writing {
   focus?: string
   items: { prompt: string; text: string; points?: RubricPoint[] }[]
 }
+export interface Goal {
+  examDate: string
+  weekdays: number[]
+  minutes: number
+  priority: string
+}
+export interface Step {
+  kind: 'learn' | 'practice' | 'review' | 'case' | 'rewrite'
+  lesson?: string
+  name: string
+  minutes: number
+  attempt?: string
+}
 export interface Study {
+  goal?: Goal
+  agenda?: {
+    rest: boolean
+    steps: Step[]
+    spent: number
+    planned: number
+    deferred: number
+    extraMinutes: number
+  }
   serverNow?: number
   writings?: Writing[]
   available?: string[]
@@ -68,6 +92,7 @@ export interface Study {
   > | null
   notes?: Record<string, string>
   open?: Question & {
+    diagnostic?: boolean
     lesson: string
     mode: string
     kind: string
@@ -84,6 +109,8 @@ export interface Study {
   today: string
 }
 export type Command =
+  | { action: 'setGoal'; goal: Goal | null }
+  | { action: 'diagnose' | 'skip'; lesson: string }
   | { action: 'startWriting'; kind: WritingKind; minutes?: number }
   | { action: 'newDraft'; attempt: string }
   | { action: 'collect' }
@@ -103,6 +130,7 @@ export type Command =
 
 const path = (id: string) => `/tasks/${encodeURIComponent(id)}/study`
 export interface Answer {
+  diagnostic?: boolean
   originalId?: string
   repeat?: boolean
   id: string
@@ -121,7 +149,7 @@ export interface TodayStudy {
   title: string
   lesson: string
   name: string
-  mode: 'resume' | 'review' | 'learn'
+  mode: 'resume' | Step['kind']
   attempt?: string
   count: number
   due?: string
