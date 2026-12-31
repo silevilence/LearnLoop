@@ -21,7 +21,10 @@ jobs:
           go test -coverpkg=./internal/... -coverprofile="$RUNNER_TEMP/go.out" ./...
           awk -f .github/scripts/go-coverage.awk "$RUNNER_TEMP/go.out"
       - name: Build server
-        run: go build -o "$RUNNER_TEMP/learnloop" ./cmd/server
+        run: |
+          # The runner owns the checkout, but Go reads its Git metadata inside the job container.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          go build -o "$RUNNER_TEMP/learnloop" ./cmd/server
 
   web:
     runs-on: ubuntu-latest
